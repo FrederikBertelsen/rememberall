@@ -477,7 +477,7 @@
 		<!-- Sticky header: back, list name and actions stay visible while scrolling -->
 		<div
 			class="sticky top-16 z-30 -mx-4 mb-6 px-4 pt-2 pb-3"
-			style="background-color: var(--color-bg-primary); border-bottom: 1px solid var(--color-border);"
+			style="background-color: var(--color-bg-primary); border-bottom: 1px solid var(--color-border); box-shadow: var(--shadow-header);"
 		>
 			<div class="mb-2 flex items-center justify-between gap-4">
 				{#if isEditMode}
@@ -526,7 +526,7 @@
 						{/if}
 						<button
 							onclick={() => (showSettings = true)}
-							class="flex h-11 w-11 shrink-0 items-center justify-center rounded border"
+							class="flex h-12 w-12 shrink-0 items-center justify-center rounded border"
 							style="background-color: var(--color-accent-light); color: var(--color-accent); border-color: var(--color-accent);"
 							aria-label={tSync($languageTag, 'pages.listDetail.listSettings')}
 							title={tSync($languageTag, 'pages.listDetail.listSettings')}
@@ -538,8 +538,8 @@
 					<div class="flex shrink-0 items-center gap-2">
 						<button
 							onclick={handleCancelChanges}
-							class="btn btn-secondary px-3 py-2 text-sm"
-							style="width: auto;"
+							class="btn btn-secondary px-3 text-sm"
+							style="width: auto; min-height: 48px;"
 							disabled={isSaving}
 						>
 							{tSync($languageTag, 'modals.cancel')}
@@ -547,8 +547,8 @@
 						<button
 							onclick={handleSaveChanges}
 							disabled={(changedItems.length === 0 && pendingNewItems.length === 0) || isSaving}
-							class="btn px-3 py-2 text-sm font-medium whitespace-nowrap"
-							style="width: auto; background-color: var(--color-accent); color: var(--color-accent-contrast); border-color: var(--color-accent);"
+							class="btn px-3 text-sm font-medium whitespace-nowrap"
+							style="width: auto; min-height: 48px; background-color: var(--color-accent); color: var(--color-accent-contrast); border-color: var(--color-accent);"
 						>
 							{isSaving
 								? tSync($languageTag, 'pages.listDetail.saving')
@@ -557,7 +557,7 @@
 						<button
 							onclick={() => (showItemForm = true)}
 							disabled={itemsStore.isLoading}
-							class="flex h-11 w-11 shrink-0 items-center justify-center rounded border disabled:cursor-not-allowed disabled:opacity-50"
+							class="flex h-12 w-12 shrink-0 items-center justify-center rounded border disabled:cursor-not-allowed disabled:opacity-50"
 							style="background-color: var(--color-accent-light); color: var(--color-accent); border-color: var(--color-accent);"
 							aria-label={tSync($languageTag, 'modals.addItem')}
 							title={tSync($languageTag, 'modals.addItem')}
