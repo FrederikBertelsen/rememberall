@@ -396,11 +396,11 @@ async function main() {
 		await capture(
 			viewer.page,
 			'08-presence-dark',
-			'Editing locked — teal header border + locked button',
-			'Frederik is editing; Anne sees a locked Edit button naming him, and the header border turns teal for the duration.',
+			'Editing locked — locked button, neutral divider',
+			'Frederik is editing; Anne sees a locked Edit button naming him. The header divider stays neutral — presence lives on the button.',
 			[
 				'The Edit slot reads "Frederik is editing" with a line-style lock icon (lucide, no emoji)',
-				'The header divider itself turns teal — no extra element, no layout shift'
+				'No state-dependent colors in the chrome; the divider is the same in every state'
 			]
 		);
 
