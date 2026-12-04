@@ -23,17 +23,17 @@ public class InviteService(
         if (!await userRepository.UserExistsByIdAsync(currentUserId))
             throw new NotFoundException("User", "Id", currentUserId);
 
-        if (!await listAccessRepository.UserHasAccessToListAsync(currentUserId, createInviteDto.ListId))
-            throw new ForbiddenException("User does not have access to the specified TodoList.");
-
         if (!await todoListRepository.TodoListExistsByIdAsync(createInviteDto.ListId))
             throw new NotFoundException("TodoList", "Id", createInviteDto.ListId);
+
+        if (!await listAccessRepository.UserHasAccessToListAsync(currentUserId, createInviteDto.ListId))
+            throw new ForbiddenException("User does not have access to the specified TodoList.");
 
         var inviteReciever = await userRepository.GetUserByEmailAsync(createInviteDto.InviteRecieverEmail)
             ?? throw new NotFoundException("User", "Email", createInviteDto.InviteRecieverEmail);
 
         if (inviteReciever.Id == currentUserId)
-            throw new InvalidOperationException("User cannot invite themselves.");
+            throw new BusinessLogicException("User cannot invite themselves.");
 
         Invite newInvite = createInviteDto.ToEntity(currentUserId, inviteReciever.Id);
         newInvite = await inviteRepository.CreateInviteAsync(newInvite);
@@ -80,7 +80,7 @@ public class InviteService(
             ?? throw new NotFoundException("Invite", "Id", inviteId);
 
         if (invite.List!.OwnerId != invite.InviteSenderId)
-            throw new InvalidOperationException("Invite's sender is not the owner of the list.");
+            throw new BusinessLogicException("Invite's sender is not the owner of the list.");
 
         if (!currentUserService.IsCurrentUser(invite.InviteRecieverId))
             throw new ForbiddenException("User cannot accept an invite not addressed to them.");

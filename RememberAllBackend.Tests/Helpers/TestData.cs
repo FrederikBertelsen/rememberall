@@ -56,12 +56,14 @@ public static class TestData
         Guid? id = null,
         Guid? ownerId = null,
         string? name = null,
-        ICollection<TodoItemDto>? items = null)
+        ICollection<TodoItemDto>? items = null,
+        DateTime? updatedAt = null)
     {
         return new TodoListDto(
             id ?? Guid.NewGuid(),
             ownerId ?? Guid.NewGuid(),
             name ?? DefaultListName,
+            updatedAt ?? DateTime.UtcNow,
             items ?? []);
     }
 

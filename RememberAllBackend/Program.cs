@@ -142,7 +142,11 @@ public partial class Program
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             try
             {
-                db.Database.Migrate();
+                // Tests use the in-memory provider, which has no migrations
+                if (db.Database.IsRelational())
+                    db.Database.Migrate();
+                else
+                    db.Database.EnsureCreated();
             }
             catch (Exception ex)
             {

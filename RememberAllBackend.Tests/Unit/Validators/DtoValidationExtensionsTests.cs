@@ -196,7 +196,7 @@ public class DtoValidationExtensionsTests
     public void ValidateOrThrow_TodoListDto_WithValidData_DoesNotThrow()
     {
         // Arrange
-        var dto = new TodoListDto(Guid.NewGuid(), Guid.NewGuid(), "Shopping", []);
+        var dto = new TodoListDto(Guid.NewGuid(), Guid.NewGuid(), "Shopping", DateTime.UtcNow, []);
 
         // Act & Assert
         dto.Invoking(d => d.ValidateOrThrow()).Should().NotThrow();
@@ -216,7 +216,7 @@ public class DtoValidationExtensionsTests
     public void ValidateOrThrow_TodoListDto_WithEmptyOwnerId_ThrowsMissingValueException()
     {
         // Arrange
-        var dto = new TodoListDto(Guid.NewGuid(), Guid.Empty, "Shopping", []);
+        var dto = new TodoListDto(Guid.NewGuid(), Guid.Empty, "Shopping", DateTime.UtcNow, []);
 
         // Act & Assert
         dto.Invoking(d => d.ValidateOrThrow()).Should().Throw<MissingValueException>()
@@ -230,7 +230,7 @@ public class DtoValidationExtensionsTests
     public void ValidateOrThrow_TodoListDto_WithInvalidName_ThrowsMissingValueException(string? invalidName)
     {
         // Arrange
-        var dto = new TodoListDto(Guid.NewGuid(), Guid.NewGuid(), invalidName!, []);
+        var dto = new TodoListDto(Guid.NewGuid(), Guid.NewGuid(), invalidName!, DateTime.UtcNow, []);
 
         // Act & Assert
         dto.Invoking(d => d.ValidateOrThrow()).Should().Throw<MissingValueException>()
@@ -241,7 +241,7 @@ public class DtoValidationExtensionsTests
     public void ValidateOrThrow_TodoListDto_WithNullItems_ThrowsMissingValueException()
     {
         // Arrange
-        var dto = new TodoListDto(Guid.NewGuid(), Guid.NewGuid(), "Shopping", null!);
+        var dto = new TodoListDto(Guid.NewGuid(), Guid.NewGuid(), "Shopping", DateTime.UtcNow, null!);
 
         // Act & Assert
         dto.Invoking(d => d.ValidateOrThrow()).Should().Throw<MissingValueException>()
@@ -363,7 +363,7 @@ public class DtoValidationExtensionsTests
     public void ValidateOrThrow_TodoItemDto_WithValidData_DoesNotThrow()
     {
         // Arrange
-        var dto = new TodoItemDto(Guid.NewGuid(), "Buy milk", false, 0);
+        var dto = new TodoItemDto(Guid.NewGuid(), "Buy milk", false, 0, DateTime.UtcNow);
 
         // Act & Assert
         dto.Invoking(d => d.ValidateOrThrow()).Should().NotThrow();
@@ -386,7 +386,7 @@ public class DtoValidationExtensionsTests
     public void ValidateOrThrow_TodoItemDto_WithInvalidText_ThrowsMissingValueException(string? invalidText)
     {
         // Arrange
-        var dto = new TodoItemDto(Guid.NewGuid(), invalidText!, false, 0);
+        var dto = new TodoItemDto(Guid.NewGuid(), invalidText!, false, 0, DateTime.UtcNow);
 
         // Act & Assert
         dto.Invoking(d => d.ValidateOrThrow()).Should().Throw<MissingValueException>()
@@ -532,7 +532,7 @@ public class DtoValidationExtensionsTests
     public void ValidateOrThrow_CreateInviteDto_WithValidData_DoesNotThrow()
     {
         // Arrange
-        var dto = new CreateInviteDto(Guid.NewGuid(), Guid.NewGuid());
+        var dto = new CreateInviteDto("someone@example.com", Guid.NewGuid());
 
         // Act & Assert
         dto.Invoking(d => d.ValidateOrThrow()).Should().NotThrow();
@@ -549,21 +549,21 @@ public class DtoValidationExtensionsTests
     }
 
     [Fact]
-    public void ValidateOrThrow_CreateInviteDto_WithEmptyInviteRecieverId_ThrowsMissingValueException()
+    public void ValidateOrThrow_CreateInviteDto_WithEmptyInviteRecieverEmail_ThrowsMissingValueException()
     {
         // Arrange
-        var dto = new CreateInviteDto(Guid.Empty, Guid.NewGuid());
+        var dto = new CreateInviteDto("", Guid.NewGuid());
 
         // Act & Assert
         dto.Invoking(d => d.ValidateOrThrow()).Should().Throw<MissingValueException>()
-            .WithMessage("*InviteRecieverId*");
+            .WithMessage("*InviteRecieverEmail*");
     }
 
     [Fact]
     public void ValidateOrThrow_CreateInviteDto_WithEmptyListId_ThrowsMissingValueException()
     {
         // Arrange
-        var dto = new CreateInviteDto(Guid.NewGuid(), Guid.Empty);
+        var dto = new CreateInviteDto("someone@example.com", Guid.Empty);
 
         // Act & Assert
         dto.Invoking(d => d.ValidateOrThrow()).Should().Throw<MissingValueException>()

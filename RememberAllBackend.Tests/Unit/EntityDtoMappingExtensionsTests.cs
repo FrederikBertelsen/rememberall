@@ -256,10 +256,10 @@ public class EntityDtoMappingExtensionsTests
         var senderId = Guid.NewGuid();
         var receiverId = Guid.NewGuid();
         var listId = Guid.NewGuid();
-        var createInviteDto = new CreateInviteDto(receiverId, listId);
+        var createInviteDto = new CreateInviteDto("receiver@example.com", listId);
 
         // Act
-        var invite = createInviteDto.ToEntity(senderId);
+        var invite = createInviteDto.ToEntity(senderId, receiverId);
 
         // Assert
         invite.Should().NotBeNull();

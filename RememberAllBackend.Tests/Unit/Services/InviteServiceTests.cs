@@ -40,14 +40,14 @@ public class InviteServiceTests
 
         mockCurrentUser.Setup(c => c.GetUserId()).Returns(sender.Id);
         mockUserRepo.Setup(r => r.UserExistsByIdAsync(sender.Id)).ReturnsAsync(true);
-        mockUserRepo.Setup(r => r.UserExistsByIdAsync(receiver.Id)).ReturnsAsync(true);
-        mockTodoListRepo.Setup(r => r.GetTodoListByIdAsync(list.Id)).ReturnsAsync(list);
+        mockUserRepo.Setup(r => r.GetUserByEmailAsync(receiver.Email)).ReturnsAsync(receiver);
+        mockTodoListRepo.Setup(r => r.TodoListExistsByIdAsync(list.Id)).ReturnsAsync(true);
         mockListAccessRepo.Setup(r => r.UserHasAccessToListAsync(sender.Id, list.Id)).ReturnsAsync(true);
         mockInviteRepo.Setup(r => r.CreateInviteAsync(It.IsAny<Invite>())).ReturnsAsync(invite);
         mockInviteRepo.Setup(r => r.GetInviteByIdAsync(invite.Id)).ReturnsAsync(invite);
 
         var service = new InviteService(mockUserRepo.Object, mockTodoListRepo.Object, mockInviteRepo.Object, mockListAccessRepo.Object, mockCurrentUser.Object);
-        var createDto = new CreateInviteDto(receiver.Id, list.Id);
+        var createDto = new CreateInviteDto(receiver.Email, list.Id);
 
         // Act
         var result = await service.CreateInviteAsync(createDto);
@@ -65,7 +65,6 @@ public class InviteServiceTests
     {
         // Arrange
         var senderId = Guid.NewGuid();
-        var receiverId = Guid.NewGuid();
         var listId = Guid.NewGuid();
 
         var mockUserRepo = new Mock<IUserRepository>();
@@ -78,7 +77,7 @@ public class InviteServiceTests
         mockUserRepo.Setup(r => r.UserExistsByIdAsync(senderId)).ReturnsAsync(false);
 
         var service = new InviteService(mockUserRepo.Object, mockTodoListRepo.Object, mockInviteRepo.Object, mockListAccessRepo.Object, mockCurrentUser.Object);
-        var createDto = new CreateInviteDto(receiverId, listId);
+        var createDto = new CreateInviteDto("receiver@example.com", listId);
 
         // Act & Assert
         await service.Invoking(s => s.CreateInviteAsync(createDto))
@@ -90,7 +89,7 @@ public class InviteServiceTests
     {
         // Arrange
         var sender = TestData.User().Build();
-        var receiverId = Guid.NewGuid();
+        var receiverEmail = "missing@example.com";
         var listId = Guid.NewGuid();
 
         var mockUserRepo = new Mock<IUserRepository>();
@@ -101,10 +100,12 @@ public class InviteServiceTests
 
         mockCurrentUser.Setup(c => c.GetUserId()).Returns(sender.Id);
         mockUserRepo.Setup(r => r.UserExistsByIdAsync(sender.Id)).ReturnsAsync(true);
-        mockUserRepo.Setup(r => r.UserExistsByIdAsync(receiverId)).ReturnsAsync(false);
+        mockTodoListRepo.Setup(r => r.TodoListExistsByIdAsync(listId)).ReturnsAsync(true);
+        mockListAccessRepo.Setup(r => r.UserHasAccessToListAsync(sender.Id, listId)).ReturnsAsync(true);
+        mockUserRepo.Setup(r => r.GetUserByEmailAsync(receiverEmail)).ReturnsAsync((User?)null);
 
         var service = new InviteService(mockUserRepo.Object, mockTodoListRepo.Object, mockInviteRepo.Object, mockListAccessRepo.Object, mockCurrentUser.Object);
-        var createDto = new CreateInviteDto(receiverId, listId);
+        var createDto = new CreateInviteDto(receiverEmail, listId);
 
         // Act & Assert
         await service.Invoking(s => s.CreateInviteAsync(createDto))
@@ -127,11 +128,10 @@ public class InviteServiceTests
 
         mockCurrentUser.Setup(c => c.GetUserId()).Returns(sender.Id);
         mockUserRepo.Setup(r => r.UserExistsByIdAsync(sender.Id)).ReturnsAsync(true);
-        mockUserRepo.Setup(r => r.UserExistsByIdAsync(receiver.Id)).ReturnsAsync(true);
-        mockTodoListRepo.Setup(r => r.GetTodoListByIdAsync(listId)).ReturnsAsync((TodoList?)null);
+        mockTodoListRepo.Setup(r => r.TodoListExistsByIdAsync(listId)).ReturnsAsync(false);
 
         var service = new InviteService(mockUserRepo.Object, mockTodoListRepo.Object, mockInviteRepo.Object, mockListAccessRepo.Object, mockCurrentUser.Object);
-        var createDto = new CreateInviteDto(receiver.Id, listId);
+        var createDto = new CreateInviteDto(receiver.Email, listId);
 
         // Act & Assert
         await service.Invoking(s => s.CreateInviteAsync(createDto))
@@ -154,16 +154,42 @@ public class InviteServiceTests
 
         mockCurrentUser.Setup(c => c.GetUserId()).Returns(sender.Id);
         mockUserRepo.Setup(r => r.UserExistsByIdAsync(sender.Id)).ReturnsAsync(true);
-        mockUserRepo.Setup(r => r.UserExistsByIdAsync(receiver.Id)).ReturnsAsync(true);
-        mockTodoListRepo.Setup(r => r.GetTodoListByIdAsync(list.Id)).ReturnsAsync(list);
+        mockTodoListRepo.Setup(r => r.TodoListExistsByIdAsync(list.Id)).ReturnsAsync(true);
         mockListAccessRepo.Setup(r => r.UserHasAccessToListAsync(sender.Id, list.Id)).ReturnsAsync(false);
 
         var service = new InviteService(mockUserRepo.Object, mockTodoListRepo.Object, mockInviteRepo.Object, mockListAccessRepo.Object, mockCurrentUser.Object);
-        var createDto = new CreateInviteDto(receiver.Id, list.Id);
+        var createDto = new CreateInviteDto(receiver.Email, list.Id);
 
         // Act & Assert
         await service.Invoking(s => s.CreateInviteAsync(createDto))
             .Should().ThrowAsync<ForbiddenException>();
+    }
+
+    [Fact]
+    public async Task CreateInviteAsync_ThrowsBusinessLogic_WhenInvitingSelf()
+    {
+        // Arrange
+        var sender = TestData.User().Build();
+        var list = TestData.TodoList().WithOwnerId(sender.Id).Build();
+
+        var mockUserRepo = new Mock<IUserRepository>();
+        var mockTodoListRepo = new Mock<ITodoListRepository>();
+        var mockInviteRepo = new Mock<IInviteRepository>();
+        var mockListAccessRepo = new Mock<IListAccessRepository>();
+        var mockCurrentUser = new Mock<ICurrentUserService>();
+
+        mockCurrentUser.Setup(c => c.GetUserId()).Returns(sender.Id);
+        mockUserRepo.Setup(r => r.UserExistsByIdAsync(sender.Id)).ReturnsAsync(true);
+        mockTodoListRepo.Setup(r => r.TodoListExistsByIdAsync(list.Id)).ReturnsAsync(true);
+        mockListAccessRepo.Setup(r => r.UserHasAccessToListAsync(sender.Id, list.Id)).ReturnsAsync(true);
+        mockUserRepo.Setup(r => r.GetUserByEmailAsync(sender.Email)).ReturnsAsync(sender);
+
+        var service = new InviteService(mockUserRepo.Object, mockTodoListRepo.Object, mockInviteRepo.Object, mockListAccessRepo.Object, mockCurrentUser.Object);
+        var createDto = new CreateInviteDto(sender.Email, list.Id);
+
+        // Act & Assert
+        await service.Invoking(s => s.CreateInviteAsync(createDto))
+            .Should().ThrowAsync<BusinessLogicException>();
     }
 
     #endregion
