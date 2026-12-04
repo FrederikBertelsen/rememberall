@@ -13,7 +13,8 @@
 		"lint": "prettier --check . && eslint .",
 		"format": "prettier --write .",
 		"generate-icons": "node generate-icons.js",
-		"test:e2e": "playwright test"
+		"test:e2e": "playwright test",
+		"visual-review": "node visual-review/capture.mjs"
 	},
 	"devDependencies": {
 		"@eslint/compat": "^2.0.1",
