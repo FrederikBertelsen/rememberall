@@ -162,6 +162,10 @@
 			"emailAddress": "E-mailadresse",
 			"editingBy": "{name} redigerer denne liste",
 			"editingByMultiple": "{names} redigerer denne liste",
+			"lockedBy": "{name} redigerer",
+			"lockedByMultiple": "{names} redigerer",
+			"presenceExplainerBody": "Du kan redigere listen igen, når den anden person gemmer eller forlader den. Er de væk i mere end 2 minutter, låses listen automatisk op. Indtil da kan du læse alt her.",
+			"presenceExplainerClose": "Forstået",
 			"editModeLocked": "En anden redigerer denne liste lige nu"
 		},
 		"settings": {

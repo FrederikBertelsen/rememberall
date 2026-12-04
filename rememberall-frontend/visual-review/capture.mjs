@@ -396,13 +396,29 @@ async function main() {
 		await capture(
 			viewer.page,
 			'08-presence-dark',
-			'Presence banner — someone else is editing',
-			'Frederik is editing this list; the Edit button is locked for Anne.',
+			'Editing locked — thin strip + locked button',
+			'Frederik is editing; Anne sees a locked Edit button naming him and a thin accent strip under the header.',
 			[
-				'Prominent bordered banner with a pencil icon under the title',
-				'Edit button is disabled (dimmed)'
+				'The Edit slot reads "Frederik is editing" with a line-style lock icon (lucide, no emoji)',
+				'A 3px teal strip stays under the sticky header while scrolling'
 			]
 		);
+
+		// The explainer opened from the locked button
+		await viewer.page.getByRole('button', { name: 'Frederik is editing' }).click();
+		await sleep(500);
+		await capture(
+			viewer.page,
+			'09-presence-explainer-dark',
+			'Locked button explainer',
+			'Tapping the locked button explains how editing unlocks — plain language, no actions.',
+			[
+				'Title names the editor; body explains save / leave / automatic 2-minute unlock',
+				'Single "Got it" button closes it'
+			]
+		);
+		await viewer.page.getByRole('button', { name: 'Got it' }).click();
+
 		await owner.context.close();
 		await viewer.context.close();
 	}
@@ -413,7 +429,7 @@ async function main() {
 		await openApp(page, '/');
 		await capture(
 			page,
-			'09-dashboard-light',
+			'10-dashboard-light',
 			'Dashboard — light theme',
 			'Same dashboard with the light palette.',
 			[
@@ -425,7 +441,7 @@ async function main() {
 		await openApp(page, `/lists/${errands.id}`);
 		await capture(
 			page,
-			'10-list-view-light',
+			'11-list-view-light',
 			'List view — light theme',
 			'Read-only list view in light mode.',
 			['Completed items grey/struck through', 'Sticky header readable against page background']
@@ -435,7 +451,7 @@ async function main() {
 		await sleep(700);
 		await capture(
 			page,
-			'11-settings-modal-light',
+			'12-settings-modal-light',
 			'List settings — light theme',
 			'Owner settings modal in light mode.',
 			[
@@ -449,7 +465,7 @@ async function main() {
 		await sleep(300);
 		await capture(
 			page,
-			'12-edit-mode-light',
+			'13-edit-mode-light',
 			'Edit mode — light theme',
 			'Edit mode with the same header actions.',
 			['Cancel / Save (0) / + buttons top right', 'Completed section divider is subtle']
@@ -463,7 +479,7 @@ async function main() {
 		await openApp(page, '/settings');
 		await capture(
 			page,
-			'13-appearance-settings',
+			'14-appearance-settings',
 			'Settings — appearance and logout',
 			'Theme switcher (System / Light / Dark), language, and logout.',
 			[

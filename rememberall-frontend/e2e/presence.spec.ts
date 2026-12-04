@@ -49,47 +49,51 @@ async function setupPresencePair(browser: Browser) {
 	return { owner, viewer };
 }
 
-test('banner + soft lock while someone edits, cleared on save', async ({ browser }) => {
+test('locked Edit opens an explainer; clears on save', async ({ browser }) => {
 	const { owner, viewer } = await setupPresencePair(browser);
 
 	await owner.page.getByRole('button', { name: 'Edit' }).click();
 
-	await expect(viewer.page.getByText('Editor Alice is editing this list')).toBeVisible({
-		timeout: 15000
-	});
-	await expect(viewer.page.getByRole('button', { name: 'Edit' })).toBeDisabled();
+	// The viewer's Edit slot becomes a tappable locked button naming the editor
+	const lockedButton = viewer.page.getByRole('button', { name: 'Editor Alice is editing' });
+	await expect(lockedButton).toBeVisible({ timeout: 15000 });
 
-	// Owner makes a change and saves; the viewer's banner clears and Edit frees up
+	// Tapping it explains why editing is locked
+	await lockedButton.click();
+	const dialog = viewer.page.getByRole('dialog');
+	await expect(dialog.getByText('Editor Alice is editing this list')).toBeVisible();
+	await expect(dialog.getByText(/unlocks on its own/)).toBeVisible();
+	await dialog.getByRole('button', { name: 'Got it' }).click();
+	await expect(viewer.page.getByRole('dialog')).toHaveCount(0);
+
+	// Owner makes a change and saves; the lock clears and the normal Edit returns
 	await owner.page.getByRole('button', { name: 'Add Item' }).click();
 	await owner.page.getByPlaceholder('Add a new item...').fill('presence test item');
 	await owner.page.getByRole('button', { name: 'Add', exact: true }).click();
 	await owner.page.getByRole('button', { name: 'Done' }).click();
 	await owner.page.getByRole('button', { name: /^Save \(/ }).click();
 
-	await expect(viewer.page.getByText('Editor Alice is editing this list')).toHaveCount(0, {
-		timeout: 15000
-	});
-	await expect(viewer.page.getByRole('button', { name: 'Edit' })).toBeEnabled();
+	await expect(lockedButton).toHaveCount(0, { timeout: 15000 });
+	await expect(viewer.page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
 
 	await owner.context.close();
 	await viewer.context.close();
 });
 
-test('banner clears when the editor disappears', async ({ browser }) => {
+test('lock clears when the editor disappears', async ({ browser }) => {
 	const { owner, viewer } = await setupPresencePair(browser);
 
 	await owner.page.getByRole('button', { name: 'Edit' }).click();
-	await expect(viewer.page.getByText('Editor Alice is editing this list')).toBeVisible({
-		timeout: 15000
-	});
+	const lockedButton = viewer.page.getByRole('button', { name: 'Editor Alice is editing' });
+	await expect(lockedButton).toBeVisible({ timeout: 15000 });
 
 	// Owner vanishes (no leave call); the short server timeout (8s) must free the lock
 	await owner.context.close();
 
-	await expect(viewer.page.getByText('Editor Alice is editing this list')).toHaveCount(0, {
-		timeout: 30000
+	await expect(lockedButton).toHaveCount(0, { timeout: 30000 });
+	await expect(viewer.page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible({
+		timeout: 15000
 	});
-	await expect(viewer.page.getByRole('button', { name: 'Edit' })).toBeEnabled({ timeout: 15000 });
 
 	await viewer.context.close();
 });

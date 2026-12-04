@@ -5,7 +5,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { tick } from 'svelte';
-	import { ArrowLeft, Pencil, Plus, Settings, Trash2 } from 'lucide-svelte';
+	import { ArrowLeft, Lock, Plus, Settings, Trash2 } from 'lucide-svelte';
 	import { authStore } from '$lib/stores/auth.svelte';
 	import { listsStore } from '$lib/stores/lists.svelte';
 	import { itemsStore } from '$lib/stores/items.svelte';
@@ -32,6 +32,7 @@
 	let showItemForm = $state(false);
 	let showSettings = $state(false);
 	let showEditDeleteItem = $state(false);
+	let showPresenceExplainer = $state(false);
 	let itemToEdit = $state<string | null>(null);
 	let editText = $state<string>('');
 
@@ -57,6 +58,18 @@
 					names: otherEditors.map((e) => e.userName).join(', ')
 				})
 	);
+	let lockedLabel = $derived(
+		otherEditors.length === 1
+			? tSync($languageTag, 'pages.listDetail.lockedBy', { name: otherEditors[0].userName })
+			: tSync($languageTag, 'pages.listDetail.lockedByMultiple', {
+					names: otherEditors.map((e) => e.userName).join(', ')
+				})
+	);
+
+	// The explainer is only meaningful while editing is actually locked
+	$effect(() => {
+		if (!editingByOthers) showPresenceExplainer = false;
+	});
 
 	// Track completed section position for scroll anchoring
 	let completedSectionRef = $state<HTMLDivElement | null>(null);
@@ -470,7 +483,7 @@
 				{#if isEditMode}
 					<div
 						aria-hidden="true"
-						class="text-md inline-flex items-center gap-2 font-medium"
+						class="text-md inline-flex shrink-0 items-center gap-2 font-medium whitespace-nowrap"
 						style="visibility:hidden;"
 					>
 						<ArrowLeft size={20} />
@@ -479,7 +492,7 @@
 				{:else}
 					<a
 						href={resolve('/')}
-						class="text-md inline-flex items-center gap-2 font-medium"
+						class="text-md inline-flex shrink-0 items-center gap-2 font-medium whitespace-nowrap"
 						style="color: var(--color-accent);"
 					>
 						<ArrowLeft size={20} />
@@ -489,17 +502,28 @@
 
 				{#if !isEditMode}
 					<div class="flex shrink-0 items-center gap-2">
-						<button
-							onclick={enterEditMode}
-							disabled={editingByOthers || itemsStore.isLoading}
-							class="btn btn-primary px-4 py-2 text-base"
-							style="width: auto; min-width: 128px; min-height: 48px;"
-							title={editingByOthers
-								? tSync($languageTag, 'pages.listDetail.editModeLocked')
-								: tSync($languageTag, 'buttons.edit')}
-						>
-							{tSync($languageTag, 'buttons.edit')}
-						</button>
+						{#if editingByOthers}
+							<button
+								onclick={() => (showPresenceExplainer = true)}
+								class="btn inline-flex min-w-0 items-center justify-center gap-2 px-4 py-2 text-base whitespace-nowrap"
+								style="width: auto; min-width: 128px; max-width: min(56vw, 216px); min-height: 48px; background-color: var(--color-bg-secondary); border-color: var(--color-border); color: var(--color-text-secondary);"
+								aria-haspopup="dialog"
+								title={tSync($languageTag, 'pages.listDetail.editModeLocked')}
+							>
+								<Lock size={16} class="shrink-0" />
+								<span class="min-w-0 truncate">{lockedLabel}</span>
+							</button>
+						{:else}
+							<button
+								onclick={enterEditMode}
+								disabled={itemsStore.isLoading}
+								class="btn btn-primary px-4 py-2 text-base"
+								style="width: auto; min-width: 128px; min-height: 48px;"
+								title={tSync($languageTag, 'buttons.edit')}
+							>
+								{tSync($languageTag, 'buttons.edit')}
+							</button>
+						{/if}
 						<button
 							onclick={() => (showSettings = true)}
 							class="flex h-11 w-11 shrink-0 items-center justify-center rounded border"
@@ -550,13 +574,10 @@
 
 			{#if editingByOthers}
 				<div
-					class="mt-2 flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium"
-					style="background-color: var(--color-accent-light); border-color: var(--color-accent); color: var(--color-accent);"
-					role="status"
-				>
-					<Pencil size={16} class="shrink-0" />
-					<span>{editingBanner}</span>
-				</div>
+					class="mt-2 h-[3px] w-full rounded-full"
+					style="background-color: var(--color-accent);"
+					aria-hidden="true"
+				></div>
 			{/if}
 		</div>
 
@@ -576,6 +597,24 @@
 		/>
 
 		<ItemFormModal bind:show={showItemForm} {listId} onAdd={handleAddItemInEditMode} />
+
+		<Modal bind:show={showPresenceExplainer} height={280} maxWidth="max-w-xs">
+			<div class="mb-3 flex items-center gap-3">
+				<div
+					class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+					style="background-color: var(--color-accent-light); color: var(--color-accent);"
+				>
+					<Lock size={18} />
+				</div>
+				<p class="font-semibold" style="color: var(--color-text-primary);">{editingBanner}</p>
+			</div>
+			<p class="mb-4 text-sm" style="color: var(--color-text-secondary);">
+				{tSync($languageTag, 'pages.listDetail.presenceExplainerBody')}
+			</p>
+			<button class="btn btn-secondary w-full" onclick={() => (showPresenceExplainer = false)}>
+				{tSync($languageTag, 'pages.listDetail.presenceExplainerClose')}
+			</button>
+		</Modal>
 
 		<Modal
 			bind:show={showEditDeleteItem}
