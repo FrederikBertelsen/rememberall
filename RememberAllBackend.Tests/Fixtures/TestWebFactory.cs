@@ -1,5 +1,8 @@
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using RememberAll;
 using RememberAll.src.Data;
 
@@ -11,12 +14,9 @@ public class TestWebFactory(string databaseName = "TestDb") : WebApplicationFact
     {
         builder.ConfigureServices(services =>
         {
-            // Remove SQLite database configuration
-            var descriptor = services.SingleOrDefault(
-                d => d.ServiceType == typeof(DbContextOptions<AppDbContext>));
-
-            if (descriptor != null)
-                services.Remove(descriptor);
+            // Remove SQLite database configuration (options + EF Core's provider config)
+            services.RemoveAll<DbContextOptions<AppDbContext>>();
+            services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
 
             // Replace with in-memory database for fast, isolated tests
             services.AddDbContext<AppDbContext>(options => options.UseInMemoryDatabase(databaseName));

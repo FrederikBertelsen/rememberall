@@ -463,3 +463,8 @@ CoverageReport
 rememberall-frontend/.vscode
 .env
 /RememberAllBackend/.github/agents
+
+### Playwright ###
+rememberall-frontend/test-results/
+rememberall-frontend/playwright-report/
+rememberall-frontend/blob-report/

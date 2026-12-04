@@ -107,7 +107,9 @@ public partial class Program
         var databasePath = builder.Environment.IsProduction()
             ? "/app/data/app.db"
             : "app.db";
-        var connectionString = $"Data Source={databasePath}";
+        // Allow overriding the connection (e.g. a throwaway DB for e2e tests)
+        var connectionString = builder.Configuration.GetConnectionString("Default")
+            ?? $"Data Source={databasePath}";
 
         builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
 

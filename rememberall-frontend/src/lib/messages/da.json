@@ -34,7 +34,7 @@
 		"textRequired": "Elementtekst er påkrævet",
 		"textTooLong": "Elementtekst må højst være 100 tegn",
 		"listNameRequired": "Listenavn er påkrævet",
-		"listNameTooLong": "Listenavn skal være mindre end 100 tegn",
+		"listNameTooLong": "Listenavn må højst være 40 tegn",
 		"loginFailed": "Login mislykkedes. Prøv igen.",
 		"registrationFailed": "Registreringen mislykkedes. Prøv igen.",
 		"addItemFailed": "Kunne ikke tilføje element",

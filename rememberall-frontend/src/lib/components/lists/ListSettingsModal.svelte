@@ -22,6 +22,15 @@
 
 	let lang = $derived($languageTag);
 
+	// Refresh the access list every time the modal opens
+	$effect(() => {
+		if (show) {
+			accessStore.fetchListAccess(list.id).catch(() => {
+				// Error already handled in store
+			});
+		}
+	});
+
 	// Rename: draft while typing, otherwise the current list name
 	let renameDraft = $state<string | null>(null);
 	let renameValue = $derived(renameDraft ?? list.name);
@@ -95,6 +104,7 @@
 	}
 
 	function close(): void {
+		show = false;
 		confirmAction = null;
 		actionError = null;
 		inviteError = null;

@@ -5,6 +5,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/stores';
 	import type { Snippet } from 'svelte';
+	import { onMount } from 'svelte';
 	import Navbar from '$lib/components/common/Navbar.svelte';
 	import MobileOnlyGuard from '$lib/components/common/MobileOnlyGuard.svelte';
 	import { browser } from '$app/environment';
@@ -14,6 +15,11 @@
 	}
 
 	let { children }: Props = $props();
+
+	// Marker e2e tests wait for before interacting (avoids pre-hydration clicks)
+	onMount(() => {
+		document.documentElement.dataset.hydrated = 'true';
+	});
 
 	// Routes that don't require authentication
 	const publicRoutes = new Set(['/login', '/register']);
