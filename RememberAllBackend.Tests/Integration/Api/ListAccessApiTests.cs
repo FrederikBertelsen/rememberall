@@ -28,7 +28,7 @@ public class ListAccessApiTests(IndividualDatabaseFixture fixture) : BaseIntegra
         var list2 = await list2Response.GetContentAsync<TodoListDto>();
 
         // Create and accept invite so user1 has access to list2
-        var inviteResponse = await user2Client.PostAsJsonAsync("/api/invites", new CreateInviteDto(user1.Email, list2.Id));
+        var inviteResponse = await user2Client.PostAsJsonAsync("/api/invites", new CreateInviteDto(user1.Email!, list2.Id));
         var invite = await inviteResponse.GetContentAsync<InviteDto>();
         await user1Client.PatchAsync($"/api/invites/{invite.Id}/accept", null);
 
@@ -55,11 +55,11 @@ public class ListAccessApiTests(IndividualDatabaseFixture fixture) : BaseIntegra
         var list = await listResponse.GetContentAsync<TodoListDto>();
 
         // Create and accept invites for both users
-        var invite1Response = await ownerClient.PostAsJsonAsync("/api/invites", new CreateInviteDto(user1.Email, list.Id));
+        var invite1Response = await ownerClient.PostAsJsonAsync("/api/invites", new CreateInviteDto(user1.Email!, list.Id));
         var invite1 = await invite1Response.GetContentAsync<InviteDto>();
         await user1Client.PatchAsync($"/api/invites/{invite1.Id}/accept", null);
 
-        var invite2Response = await ownerClient.PostAsJsonAsync("/api/invites", new CreateInviteDto(user2.Email, list.Id));
+        var invite2Response = await ownerClient.PostAsJsonAsync("/api/invites", new CreateInviteDto(user2.Email!, list.Id));
         var invite2 = await invite2Response.GetContentAsync<InviteDto>();
         await user2Client.PatchAsync($"/api/invites/{invite2.Id}/accept", null);
 
@@ -149,7 +149,7 @@ public class ListAccessApiTests(IndividualDatabaseFixture fixture) : BaseIntegra
         var list = await listResponse.GetContentAsync<TodoListDto>();
 
         // Create and accept invite
-        var inviteResponse = await ownerClient.PostAsJsonAsync("/api/invites", new CreateInviteDto(user.Email, list.Id));
+        var inviteResponse = await ownerClient.PostAsJsonAsync("/api/invites", new CreateInviteDto(user.Email!, list.Id));
         var invite = await inviteResponse.GetContentAsync<InviteDto>();
         await userClient.PatchAsync($"/api/invites/{invite.Id}/accept", null);
 
@@ -212,7 +212,7 @@ public class ListAccessApiTests(IndividualDatabaseFixture fixture) : BaseIntegra
         var list = await listResponse.GetContentAsync<TodoListDto>();
 
         // Create and accept invite for user1
-        var inviteResponse = await ownerClient.PostAsJsonAsync("/api/invites", new CreateInviteDto(user1.Email, list.Id));
+        var inviteResponse = await ownerClient.PostAsJsonAsync("/api/invites", new CreateInviteDto(user1.Email!, list.Id));
         var invite = await inviteResponse.GetContentAsync<InviteDto>();
         await user1Client.PatchAsync($"/api/invites/{invite.Id}/accept", null);
 
@@ -239,7 +239,7 @@ public class ListAccessApiTests(IndividualDatabaseFixture fixture) : BaseIntegra
         var list = await listResponse.GetContentAsync<TodoListDto>();
 
         // Create and accept invite
-        var inviteResponse = await ownerClient.PostAsJsonAsync("/api/invites", new CreateInviteDto(user.Email, list.Id));
+        var inviteResponse = await ownerClient.PostAsJsonAsync("/api/invites", new CreateInviteDto(user.Email!, list.Id));
         var invite = await inviteResponse.GetContentAsync<InviteDto>();
         await userClient.PatchAsync($"/api/invites/{invite.Id}/accept", null);
 

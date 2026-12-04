@@ -23,7 +23,7 @@ public class InviteApiTests(IndividualDatabaseFixture fixture) : BaseIntegration
         var listResponse = await ownerClient.PostAsJsonAsync("/api/lists", TestData.CreateTodoListDto("Shared Shopping List"));
         var list = await listResponse.GetContentAsync<TodoListDto>();
 
-        var createDto = new CreateInviteDto(receiver.Email, list.Id);
+        var createDto = new CreateInviteDto(receiver.Email!, list.Id);
 
         // Act
         var response = await ownerClient.PostAsJsonAsync("/api/invites", createDto);
@@ -58,7 +58,7 @@ public class InviteApiTests(IndividualDatabaseFixture fixture) : BaseIntegration
         var (owner, ownerClient) = await AuthenticationHelper.CreateRegisterAndLoginAsync(Fixture, "Owner", "owner@example.com", "SecurePass123!@#");
         var (receiver, receiverClient) = await AuthenticationHelper.CreateRegisterAndLoginAsync(Fixture, "Receiver", "receiver@example.com", "SecurePass123!@#");
 
-        var createDto = new CreateInviteDto(receiver.Email, Guid.NewGuid());
+        var createDto = new CreateInviteDto(receiver.Email!, Guid.NewGuid());
 
         // Act
         var response = await ownerClient.PostAsJsonAsync("/api/invites", createDto);
@@ -96,7 +96,7 @@ public class InviteApiTests(IndividualDatabaseFixture fixture) : BaseIntegration
         var listResponse = await ownerClient.PostAsJsonAsync("/api/lists", TestData.CreateTodoListDto("Private List"));
         var list = await listResponse.GetContentAsync<TodoListDto>();
 
-        var createDto = new CreateInviteDto(receiver.Email, list.Id);
+        var createDto = new CreateInviteDto(receiver.Email!, list.Id);
 
         // Act
         var response = await otherClient.PostAsJsonAsync("/api/invites", createDto);
@@ -139,8 +139,8 @@ public class InviteApiTests(IndividualDatabaseFixture fixture) : BaseIntegration
         var list = await listResponse.GetContentAsync<TodoListDto>();
 
         // Create two invites
-        await senderClient.PostAsJsonAsync("/api/invites", new CreateInviteDto(receiver1.Email, list.Id));
-        await senderClient.PostAsJsonAsync("/api/invites", new CreateInviteDto(receiver2.Email, list.Id));
+        await senderClient.PostAsJsonAsync("/api/invites", new CreateInviteDto(receiver1.Email!, list.Id));
+        await senderClient.PostAsJsonAsync("/api/invites", new CreateInviteDto(receiver2.Email!, list.Id));
 
         // Act
         var response = await senderClient.GetAsync("/api/invites/sent");
@@ -202,8 +202,8 @@ public class InviteApiTests(IndividualDatabaseFixture fixture) : BaseIntegration
         var list2 = await list2Response.GetContentAsync<TodoListDto>();
 
         // Create two invites to the receiver
-        await sender1Client.PostAsJsonAsync("/api/invites", new CreateInviteDto(receiver.Email, list1.Id));
-        await sender2Client.PostAsJsonAsync("/api/invites", new CreateInviteDto(receiver.Email, list2.Id));
+        await sender1Client.PostAsJsonAsync("/api/invites", new CreateInviteDto(receiver.Email!, list1.Id));
+        await sender2Client.PostAsJsonAsync("/api/invites", new CreateInviteDto(receiver.Email!, list2.Id));
 
         // Act
         var response = await receiverClient.GetAsync("/api/invites/received");
@@ -259,7 +259,7 @@ public class InviteApiTests(IndividualDatabaseFixture fixture) : BaseIntegration
         var listResponse = await senderClient.PostAsJsonAsync("/api/lists", TestData.CreateTodoListDto("Shared List"));
         var list = await listResponse.GetContentAsync<TodoListDto>();
 
-        var inviteResponse = await senderClient.PostAsJsonAsync("/api/invites", new CreateInviteDto(receiver.Email, list.Id));
+        var inviteResponse = await senderClient.PostAsJsonAsync("/api/invites", new CreateInviteDto(receiver.Email!, list.Id));
         var invite = await inviteResponse.GetContentAsync<InviteDto>();
 
         // Act
@@ -315,7 +315,7 @@ public class InviteApiTests(IndividualDatabaseFixture fixture) : BaseIntegration
         var listResponse = await senderClient.PostAsJsonAsync("/api/lists", TestData.CreateTodoListDto("Shared List"));
         var list = await listResponse.GetContentAsync<TodoListDto>();
 
-        var inviteResponse = await senderClient.PostAsJsonAsync("/api/invites", new CreateInviteDto(receiver.Email, list.Id));
+        var inviteResponse = await senderClient.PostAsJsonAsync("/api/invites", new CreateInviteDto(receiver.Email!, list.Id));
         var invite = await inviteResponse.GetContentAsync<InviteDto>();
 
         // Act
@@ -339,7 +339,7 @@ public class InviteApiTests(IndividualDatabaseFixture fixture) : BaseIntegration
         var listResponse = await senderClient.PostAsJsonAsync("/api/lists", TestData.CreateTodoListDto("Shared List"));
         var list = await listResponse.GetContentAsync<TodoListDto>();
 
-        var inviteResponse = await senderClient.PostAsJsonAsync("/api/invites", new CreateInviteDto(receiver.Email, list.Id));
+        var inviteResponse = await senderClient.PostAsJsonAsync("/api/invites", new CreateInviteDto(receiver.Email!, list.Id));
         var invite = await inviteResponse.GetContentAsync<InviteDto>();
 
         // Act
@@ -369,7 +369,7 @@ public class InviteApiTests(IndividualDatabaseFixture fixture) : BaseIntegration
         var listResponse = await senderClient.PostAsJsonAsync("/api/lists", TestData.CreateTodoListDto("Shared List"));
         var list = await listResponse.GetContentAsync<TodoListDto>();
 
-        var inviteResponse = await senderClient.PostAsJsonAsync("/api/invites", new CreateInviteDto(receiver.Email, list.Id));
+        var inviteResponse = await senderClient.PostAsJsonAsync("/api/invites", new CreateInviteDto(receiver.Email!, list.Id));
         var invite = await inviteResponse.GetContentAsync<InviteDto>();
 
         // Act
@@ -416,7 +416,7 @@ public class InviteApiTests(IndividualDatabaseFixture fixture) : BaseIntegration
         var listResponse = await senderClient.PostAsJsonAsync("/api/lists", TestData.CreateTodoListDto("Shared List"));
         var list = await listResponse.GetContentAsync<TodoListDto>();
 
-        var inviteResponse = await senderClient.PostAsJsonAsync("/api/invites", new CreateInviteDto(receiver.Email, list.Id));
+        var inviteResponse = await senderClient.PostAsJsonAsync("/api/invites", new CreateInviteDto(receiver.Email!, list.Id));
         var invite = await inviteResponse.GetContentAsync<InviteDto>();
 
         // Act

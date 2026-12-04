@@ -21,7 +21,7 @@ public class EditingPresenceApiTests(IndividualDatabaseFixture fixture) : BaseIn
         var createResponse = await ownerClient.PostAsJsonAsync("/api/lists", new CreateTodoListDto("Shared List"));
         var list = await createResponse.GetContentAsync<TodoListDto>();
 
-        var inviteResponse = await ownerClient.PostAsJsonAsync("/api/invites", new CreateInviteDto(member.Email, list.Id));
+        var inviteResponse = await ownerClient.PostAsJsonAsync("/api/invites", new CreateInviteDto(member.Email!, list.Id));
         var invite = await inviteResponse.GetContentAsync<InviteDto>();
         await memberClient.PatchAsync($"/api/invites/{invite.Id}/accept", null);
 
