@@ -77,6 +77,43 @@ test('cancel discards pending items', async ({ page }) => {
 	await expect(page.getByText('temporary thing')).toHaveCount(0);
 });
 
+test('unchecking a completed item keeps the completed section in place', async ({ page }) => {
+	await register(page, 'Scroll User', uniqueEmail('scroll'));
+	await createList(page, 'Scroll');
+	await openList(page, 'Scroll');
+
+	// Seed a tall list via the API (shares the browser session)
+	const listId = page.url().split('/').pop();
+	for (let i = 0; i < 8; i++) {
+		const response = await page.request.post('/api/todoitems', {
+			data: { todoListId: listId, text: `open ${i}` }
+		});
+		expect(response.ok()).toBeTruthy();
+	}
+	for (let i = 0; i < 8; i++) {
+		const response = await page.request.post('/api/todoitems', {
+			data: { todoListId: listId, text: `done ${i}` }
+		});
+		const item = await response.json();
+		await page.request.patch(`/api/todoitems/${item.id}/complete`);
+	}
+
+	await page.reload();
+	await page.waitForFunction(() => document.documentElement.hasAttribute('data-hydrated'));
+	await page.getByRole('button', { name: 'Edit' }).click();
+	await page.evaluate(() => window.scrollTo(0, 400));
+	await page.waitForTimeout(250);
+
+	const section = page.getByTestId('completed-section');
+	const topBefore = await section.evaluate((el) => el.getBoundingClientRect().top);
+
+	await page.locator('[role="button"]', { hasText: 'done 0' }).first().click();
+	await page.waitForTimeout(350);
+
+	const topAfter = await section.evaluate((el) => el.getBoundingClientRect().top);
+	expect(Math.abs(topAfter - topBefore)).toBeLessThan(8);
+});
+
 test('mark for deletion and save removes the item', async ({ page }) => {
 	await register(page, 'Delete User', uniqueEmail('delete'));
 	await createList(page, 'Delete');

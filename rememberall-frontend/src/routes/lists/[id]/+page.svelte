@@ -677,6 +677,7 @@
 			{#if completedItems.length > 0}
 				<div
 					bind:this={completedSectionRef}
+					data-testid="completed-section"
 					class="space-y-0"
 					style="margin-top: 2rem; padding-top: 2rem; border-top: 1px solid var(--color-border);"
 				>

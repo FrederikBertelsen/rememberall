@@ -46,24 +46,8 @@
 				window.isPWAInstallAvailable = true;
 			});
 
-			// Register service worker
-			if ('serviceWorker' in navigator) {
-				navigator.serviceWorker
-					.register('/sw.js')
-					.then((registration) => {
-						registration.addEventListener('updatefound', () => {
-							const newWorker = registration.installing;
-							newWorker.addEventListener('statechange', () => {
-								if (newWorker.state === 'activated' && navigator.serviceWorker.controller) {
-									window.location.reload();
-								}
-							});
-						});
-					})
-					.catch((err) => {
-						// Service worker registration failed silently
-					});
-			}
+			// The service worker is registered from the app shell in production only.
+			// Registering it in dev lets its cache serve stale Vite modules.
 		</script>
 	</body>
 </html>

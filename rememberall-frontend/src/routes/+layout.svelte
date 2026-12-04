@@ -28,12 +28,25 @@
 
 	let isInitialized = $state<boolean>(false);
 
-	// Register service worker for PWA functionality
+	// Register service worker for PWA functionality (production only:
+	// its cache-first strategy serves stale modules in dev)
 	$effect(() => {
-		if (browser && 'serviceWorker' in navigator) {
-			navigator.serviceWorker.register('/sw.js').catch((err) => {
-				console.error('Service Worker registration failed:', err);
-			});
+		if (browser && import.meta.env.PROD && 'serviceWorker' in navigator) {
+			navigator.serviceWorker
+				.register('/sw.js')
+				.then((registration) => {
+					registration.addEventListener('updatefound', () => {
+						const newWorker = registration.installing;
+						newWorker?.addEventListener('statechange', () => {
+							if (newWorker.state === 'activated' && navigator.serviceWorker.controller) {
+								window.location.reload();
+							}
+						});
+					});
+				})
+				.catch((err) => {
+					console.error('Service Worker registration failed:', err);
+				});
 		}
 	});
 
