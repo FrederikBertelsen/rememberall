@@ -5,7 +5,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { tick } from 'svelte';
-	import { ArrowLeft, Plus, Settings, Trash2 } from 'lucide-svelte';
+	import { ArrowLeft, Pencil, Plus, Settings, Trash2 } from 'lucide-svelte';
 	import { authStore } from '$lib/stores/auth.svelte';
 	import { listsStore } from '$lib/stores/lists.svelte';
 	import { itemsStore } from '$lib/stores/items.svelte';
@@ -549,7 +549,14 @@
 			</div>
 
 			{#if editingByOthers}
-				<p class="mt-1 text-xs" style="color: var(--color-accent);">{editingBanner}</p>
+				<div
+					class="mt-2 flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium"
+					style="background-color: var(--color-accent-light); border-color: var(--color-accent); color: var(--color-accent);"
+					role="status"
+				>
+					<Pencil size={16} class="shrink-0" />
+					<span>{editingBanner}</span>
+				</div>
 			{/if}
 		</div>
 

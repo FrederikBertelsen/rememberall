@@ -399,7 +399,7 @@ async function main() {
 			'Presence banner — someone else is editing',
 			'Frederik is editing this list; the Edit button is locked for Anne.',
 			[
-				'Banner under the title reads "Frederik is editing this list"',
+				'Prominent bordered banner with a pencil icon under the title',
 				'Edit button is disabled (dimmed)'
 			]
 		);
@@ -464,11 +464,11 @@ async function main() {
 		await capture(
 			page,
 			'13-appearance-settings',
-			'Settings — appearance',
-			'Theme switcher (System / Light / Dark) and language.',
+			'Settings — appearance and logout',
+			'Theme switcher (System / Light / Dark), language, and logout.',
 			[
 				'Active choice is filled teal with contrasting text',
-				'Changing theme applies instantly and persists'
+				'Logout is a normal red button at the end of the page — it no longer floats over "Install app"'
 			]
 		);
 		await context.close();

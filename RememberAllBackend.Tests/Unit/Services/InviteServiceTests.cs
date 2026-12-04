@@ -41,7 +41,7 @@ public class InviteServiceTests
         mockCurrentUser.Setup(c => c.GetUserId()).Returns(sender.Id);
         mockUserRepo.Setup(r => r.UserExistsByIdAsync(sender.Id)).ReturnsAsync(true);
         mockUserRepo.Setup(r => r.GetUserByEmailAsync(receiver.Email)).ReturnsAsync(receiver);
-        mockTodoListRepo.Setup(r => r.TodoListExistsByIdAsync(list.Id)).ReturnsAsync(true);
+        mockTodoListRepo.Setup(r => r.GetTodoListByIdAsync(list.Id)).ReturnsAsync(list);
         mockListAccessRepo.Setup(r => r.UserHasAccessToListAsync(sender.Id, list.Id)).ReturnsAsync(true);
         mockInviteRepo.Setup(r => r.CreateInviteAsync(It.IsAny<Invite>())).ReturnsAsync(invite);
         mockInviteRepo.Setup(r => r.GetInviteByIdAsync(invite.Id)).ReturnsAsync(invite);
@@ -91,6 +91,7 @@ public class InviteServiceTests
         var sender = TestData.User().Build();
         var receiverEmail = "missing@example.com";
         var listId = Guid.NewGuid();
+        var list = TestData.TodoList().WithId(listId).WithOwnerId(sender.Id).Build();
 
         var mockUserRepo = new Mock<IUserRepository>();
         var mockTodoListRepo = new Mock<ITodoListRepository>();
@@ -100,7 +101,7 @@ public class InviteServiceTests
 
         mockCurrentUser.Setup(c => c.GetUserId()).Returns(sender.Id);
         mockUserRepo.Setup(r => r.UserExistsByIdAsync(sender.Id)).ReturnsAsync(true);
-        mockTodoListRepo.Setup(r => r.TodoListExistsByIdAsync(listId)).ReturnsAsync(true);
+        mockTodoListRepo.Setup(r => r.GetTodoListByIdAsync(listId)).ReturnsAsync(list);
         mockListAccessRepo.Setup(r => r.UserHasAccessToListAsync(sender.Id, listId)).ReturnsAsync(true);
         mockUserRepo.Setup(r => r.GetUserByEmailAsync(receiverEmail)).ReturnsAsync((User?)null);
 
@@ -129,7 +130,7 @@ public class InviteServiceTests
         mockCurrentUser.Setup(c => c.GetUserId()).Returns(sender.Id);
         mockUserRepo.Setup(r => r.UserExistsByIdAsync(sender.Id)).ReturnsAsync(true);
         mockListAccessRepo.Setup(r => r.UserHasAccessToListAsync(sender.Id, listId)).ReturnsAsync(true);
-        mockTodoListRepo.Setup(r => r.TodoListExistsByIdAsync(listId)).ReturnsAsync(false);
+        mockTodoListRepo.Setup(r => r.GetTodoListByIdAsync(listId)).ReturnsAsync((TodoList?)null);
 
         var service = new InviteService(mockUserRepo.Object, mockTodoListRepo.Object, mockInviteRepo.Object, mockListAccessRepo.Object, mockCurrentUser.Object);
         var createDto = new CreateInviteDto(receiver.Email, listId);
@@ -155,7 +156,7 @@ public class InviteServiceTests
 
         mockCurrentUser.Setup(c => c.GetUserId()).Returns(sender.Id);
         mockUserRepo.Setup(r => r.UserExistsByIdAsync(sender.Id)).ReturnsAsync(true);
-        mockTodoListRepo.Setup(r => r.TodoListExistsByIdAsync(list.Id)).ReturnsAsync(true);
+        mockTodoListRepo.Setup(r => r.GetTodoListByIdAsync(list.Id)).ReturnsAsync(list);
         mockListAccessRepo.Setup(r => r.UserHasAccessToListAsync(sender.Id, list.Id)).ReturnsAsync(false);
 
         var service = new InviteService(mockUserRepo.Object, mockTodoListRepo.Object, mockInviteRepo.Object, mockListAccessRepo.Object, mockCurrentUser.Object);
@@ -181,7 +182,7 @@ public class InviteServiceTests
 
         mockCurrentUser.Setup(c => c.GetUserId()).Returns(sender.Id);
         mockUserRepo.Setup(r => r.UserExistsByIdAsync(sender.Id)).ReturnsAsync(true);
-        mockTodoListRepo.Setup(r => r.TodoListExistsByIdAsync(list.Id)).ReturnsAsync(true);
+        mockTodoListRepo.Setup(r => r.GetTodoListByIdAsync(list.Id)).ReturnsAsync(list);
         mockListAccessRepo.Setup(r => r.UserHasAccessToListAsync(sender.Id, list.Id)).ReturnsAsync(true);
         mockUserRepo.Setup(r => r.GetUserByEmailAsync(sender.Email)).ReturnsAsync(sender);
 
@@ -191,6 +192,37 @@ public class InviteServiceTests
         // Act & Assert
         await service.Invoking(s => s.CreateInviteAsync(createDto))
             .Should().ThrowAsync<BusinessLogicException>();
+    }
+
+    [Fact]
+    public async Task CreateInviteAsync_ThrowsForbidden_WhenSenderIsNotOwner()
+    {
+        // Arrange
+        var owner = TestData.User().Build();
+        var member = TestData.User().Build();
+        var receiver = TestData.User().Build();
+        var list = TestData.TodoList().WithOwnerId(owner.Id).Build();
+
+        var mockUserRepo = new Mock<IUserRepository>();
+        var mockTodoListRepo = new Mock<ITodoListRepository>();
+        var mockInviteRepo = new Mock<IInviteRepository>();
+        var mockListAccessRepo = new Mock<IListAccessRepository>();
+        var mockCurrentUser = new Mock<ICurrentUserService>();
+
+        mockCurrentUser.Setup(c => c.GetUserId()).Returns(member.Id);
+        mockUserRepo.Setup(r => r.UserExistsByIdAsync(member.Id)).ReturnsAsync(true);
+        mockTodoListRepo.Setup(r => r.GetTodoListByIdAsync(list.Id)).ReturnsAsync(list);
+        // A collaborator has access, but is not the owner
+        mockListAccessRepo.Setup(r => r.UserHasAccessToListAsync(member.Id, list.Id)).ReturnsAsync(true);
+        mockUserRepo.Setup(r => r.GetUserByEmailAsync(receiver.Email)).ReturnsAsync(receiver);
+
+        var service = new InviteService(mockUserRepo.Object, mockTodoListRepo.Object, mockInviteRepo.Object, mockListAccessRepo.Object, mockCurrentUser.Object);
+        var createDto = new CreateInviteDto(receiver.Email, list.Id);
+
+        // Act & Assert
+        await service.Invoking(s => s.CreateInviteAsync(createDto))
+            .Should().ThrowAsync<ForbiddenException>();
+        mockInviteRepo.Verify(r => r.CreateInviteAsync(It.IsAny<Invite>()), Times.Never);
     }
 
     #endregion

@@ -106,6 +106,27 @@ public class InviteApiTests(IndividualDatabaseFixture fixture) : BaseIntegration
     }
 
     [Fact]
+    public async Task CreateInvite_WhenMemberIsNotOwner_ReturnsForbidden()
+    {
+        // Arrange
+        var (owner, ownerClient) = await AuthenticationHelper.CreateRegisterAndLoginAsync(Fixture, "Owner", "owner@example.com", "SecurePass123!@#");
+        var (member, memberClient) = await AuthenticationHelper.CreateRegisterAndLoginAsync(Fixture, "Member", "member@example.com", "SecurePass123!@#");
+
+        var listResponse = await ownerClient.PostAsJsonAsync("/api/lists", TestData.CreateTodoListDto("Shared List"));
+        var list = await listResponse.GetContentAsync<TodoListDto>();
+
+        var inviteResponse = await ownerClient.PostAsJsonAsync("/api/invites", new CreateInviteDto(member.Email!, list.Id));
+        var invite = await inviteResponse.GetContentAsync<InviteDto>();
+        await memberClient.PatchAsync($"/api/invites/{invite.Id}/accept", null);
+
+        // Act - the member shares the list with a third person
+        var response = await memberClient.PostAsJsonAsync("/api/invites", new CreateInviteDto("third@example.com", list.Id));
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
     public async Task CreateInvite_WhenInvitingSelf_ReturnsBadRequest()
     {
         // Arrange
