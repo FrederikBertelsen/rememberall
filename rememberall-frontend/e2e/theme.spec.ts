@@ -21,6 +21,11 @@ test('manual override persists across reloads', async ({ browser }: { browser: B
 	const context = await browser.newContext({ ...iPhone, colorScheme: 'dark' });
 	const page = await context.newPage();
 
+	const reloadHydrated = async () => {
+		await page.reload();
+		await page.waitForFunction(() => document.documentElement.hasAttribute('data-hydrated'));
+	};
+
 	await register(page, 'Theme User', uniqueEmail('theme'));
 	await gotoApp(page, '/settings');
 
@@ -28,13 +33,13 @@ test('manual override persists across reloads', async ({ browser }: { browser: B
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
 	// Overrides survive a reload (no flash of the system theme)
-	await page.reload();
+	await reloadHydrated();
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
 	await page.getByRole('button', { name: 'Dark', exact: true }).click();
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
-	await page.reload();
+	await reloadHydrated();
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
 	await context.close();

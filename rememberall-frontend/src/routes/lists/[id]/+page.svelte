@@ -4,6 +4,7 @@
 	import { env } from '$env/dynamic/public';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { tick } from 'svelte';
 	import { ArrowLeft, Plus, Settings, Trash2 } from 'lucide-svelte';
 	import { authStore } from '$lib/stores/auth.svelte';
 	import { listsStore } from '$lib/stores/lists.svelte';
@@ -59,8 +60,6 @@
 
 	// Track completed section position for scroll anchoring
 	let completedSectionRef = $state<HTMLDivElement | null>(null);
-	let uncompletedSectionRef = $state<HTMLDivElement | null>(null);
-	let lastKnownPosition = $state<number | null>(null);
 
 	// Enhanced local state for edit mode
 	interface LocalItemState {
@@ -188,8 +187,6 @@
 		);
 
 		isEditMode = true;
-		// Reset position tracking when entering edit mode
-		lastKnownPosition = null;
 
 		try {
 			editors = await presenceService.enterEditing(listId);
@@ -209,21 +206,36 @@
 		localItems = {};
 		pendingNewItems = [];
 		completedSectionRef = null;
-		uncompletedSectionRef = null;
-		lastKnownPosition = null;
 	}
 
-	function handleToggleInEditMode(itemId: string): void {
-		// Update only completion state, preserve other local changes
-		const current = localItems[itemId] || {};
+	async function handleToggleInEditMode(itemId: string): Promise<void> {
 		const originalItem = items.find((i) => i.id === itemId);
 		if (!originalItem) return;
 
+		// Keep the completed section visually in place when an item moves between sections
+		const beforeTop =
+			originalItem.isCompleted && completedSectionRef
+				? completedSectionRef.getBoundingClientRect().top
+				: null;
+
+		// Update only completion state, preserve other local changes
+		const current = localItems[itemId] || {};
 		localItems[itemId] = {
 			...current,
 			isCompleted:
 				current.isCompleted !== undefined ? !current.isCompleted : !originalItem.isCompleted
 		};
+
+		if (beforeTop !== null) {
+			await tick();
+			requestAnimationFrame(() => {
+				if (!completedSectionRef) return;
+				const delta = completedSectionRef.getBoundingClientRect().top - beforeTop;
+				if (Math.abs(delta) > 0.5) {
+					window.scrollBy({ top: delta, behavior: 'instant' });
+				}
+			});
+		}
 	}
 
 	async function handleSaveChanges(): Promise<void> {
@@ -439,41 +451,6 @@
 			}
 		};
 	});
-
-	// Maintain completed section position when items move between sections
-	// Capture position BEFORE DOM updates
-	$effect.pre(() => {
-		if (!browser || !isEditMode || !completedSectionRef) return;
-
-		// Track item counts to detect when changes are happening
-		void uncompletedItems.length;
-		void pendingNewItems.length;
-
-		// Capture position before any DOM changes
-		lastKnownPosition = completedSectionRef.getBoundingClientRect().top;
-	});
-
-	// Compare position AFTER DOM updates and compensate
-	$effect(() => {
-		if (!browser || !isEditMode || !completedSectionRef || lastKnownPosition === null) return;
-
-		// Track the same changes to run after DOM updates
-		void uncompletedItems.length;
-		void pendingNewItems.length;
-
-		// After DOM updates, check if position changed
-		requestAnimationFrame(() => {
-			if (!completedSectionRef || lastKnownPosition === null) return;
-
-			const currentPosition = completedSectionRef.getBoundingClientRect().top;
-			const positionChange = currentPosition - lastKnownPosition;
-
-			// If the section moved, scroll to keep it at the same visual position
-			if (Math.abs(positionChange) > 0.5) {
-				window.scrollBy({ top: positionChange, behavior: 'instant' });
-			}
-		});
-	});
 </script>
 
 {#if !list}
@@ -515,8 +492,8 @@
 						<button
 							onclick={enterEditMode}
 							disabled={editingByOthers || itemsStore.isLoading}
-							class="btn btn-primary px-4 py-2"
-							style="width: auto;"
+							class="btn btn-primary px-4 py-2 text-base"
+							style="width: auto; min-width: 128px; min-height: 48px;"
 							title={editingByOthers
 								? tSync($languageTag, 'pages.listDetail.editModeLocked')
 								: tSync($languageTag, 'buttons.edit')}
@@ -656,7 +633,7 @@
 
 		<div class="space-y-8">
 			{#if uncompletedItems.length > 0 || (isEditMode && pendingNewItems.length > 0)}
-				<div bind:this={uncompletedSectionRef} class="space-y-0">
+				<div class="space-y-0">
 					{#each uncompletedItems as item, index (item.id)}
 						{#if isEditMode}
 							<EditableItemRow

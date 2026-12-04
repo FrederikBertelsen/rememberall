@@ -92,8 +92,8 @@
 <div
 	role="button"
 	tabindex="0"
-	class="flex min-h-14 cursor-pointer items-center gap-3 border-b px-3 py-2"
-	style="border-color: var(--color-border); background-color: {rowBackground};"
+	class="flex min-h-14 cursor-pointer items-center gap-3 border-b px-3 py-2 select-none"
+	style="border-color: var(--color-border); background-color: {rowBackground}; -webkit-touch-callout: none;"
 	onclick={handleClick}
 	onmousedown={startPress}
 	onmousemove={movePress}
@@ -103,6 +103,7 @@
 	ontouchmove={movePress}
 	ontouchend={endPress}
 	ontouchcancel={endPress}
+	oncontextmenu={(e) => e.preventDefault()}
 	onkeydown={(e) => {
 		if (e.key === 'Enter' || e.key === ' ') {
 			e.preventDefault();
