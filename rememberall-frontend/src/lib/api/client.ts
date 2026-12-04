@@ -9,7 +9,7 @@ import { parseApiError } from '$lib/utils/errors';
 const API_BASE_URL = '/api';
 
 interface FetchOptions extends RequestInit {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE' | 'PUT';
+	method?: 'GET' | 'POST' | 'PATCH' | 'DELETE' | 'PUT';
 }
 
 /**
@@ -19,34 +19,31 @@ interface FetchOptions extends RequestInit {
  * @returns Parsed response JSON
  * @throws ApiError on non-2xx responses
  */
-export async function apiFetch<T>(
-  endpoint: string,
-  options: FetchOptions = {}
-): Promise<T> {
-  const url = `${API_BASE_URL}${endpoint}`;
+export async function apiFetch<T>(endpoint: string, options: FetchOptions = {}): Promise<T> {
+	const url = `${API_BASE_URL}${endpoint}`;
 
-  const response = await fetch(url, {
-    ...options,
-    // No need for 'include' since frontend proxy uses same-origin
-    // Backend can use HttpOnly cookies
-    headers: {
-      'Content-Type': 'application/json',
-      ...(options.headers || {})
-    }
-  });
+	const response = await fetch(url, {
+		...options,
+		// No need for 'include' since frontend proxy uses same-origin
+		// Backend can use HttpOnly cookies
+		headers: {
+			'Content-Type': 'application/json',
+			...(options.headers || {})
+		}
+	});
 
-  // Handle non-2xx responses
-  if (!response.ok) {
-    const error = await parseApiError(response);
-    throw error;
-  }
+	// Handle non-2xx responses
+	if (!response.ok) {
+		const error = await parseApiError(response);
+		throw error;
+	}
 
-  // 204 No Content response has no body - return null
-  if (response.status === 204) {
-    return null as T;
-  }
+	// 204 No Content response has no body - return null
+	if (response.status === 204) {
+		return null as T;
+	}
 
-  return response.json() as Promise<T>;
+	return response.json() as Promise<T>;
 }
 
 /**
@@ -54,23 +51,23 @@ export async function apiFetch<T>(
  */
 
 export function apiGet<T>(endpoint: string): Promise<T> {
-  return apiFetch<T>(endpoint, { method: 'GET' });
+	return apiFetch<T>(endpoint, { method: 'GET' });
 }
 
 export function apiPost<T>(endpoint: string, data: unknown): Promise<T> {
-  return apiFetch<T>(endpoint, {
-    method: 'POST',
-    body: JSON.stringify(data)
-  });
+	return apiFetch<T>(endpoint, {
+		method: 'POST',
+		body: JSON.stringify(data)
+	});
 }
 
 export function apiPatch<T>(endpoint: string, data: unknown): Promise<T> {
-  return apiFetch<T>(endpoint, {
-    method: 'PATCH',
-    body: JSON.stringify(data)
-  });
+	return apiFetch<T>(endpoint, {
+		method: 'PATCH',
+		body: JSON.stringify(data)
+	});
 }
 
 export function apiDelete(endpoint: string): Promise<void> {
-  return apiFetch<void>(endpoint, { method: 'DELETE' });
+	return apiFetch<void>(endpoint, { method: 'DELETE' });
 }

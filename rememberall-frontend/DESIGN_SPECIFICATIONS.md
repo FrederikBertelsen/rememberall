@@ -1,6 +1,7 @@
 # Design Specifications - RememberAll
 
 ## Overview
+
 Mobile-first, minimalist dark theme web application. All designs prioritize simplicity, clarity, and mobile usability.
 
 ---
@@ -26,38 +27,40 @@ Colors are available as CSS variables throughout the application. No imports are
 
 **Color Variables:**
 
-| Purpose | CSS Variable | RGB Value | Notes |
-|---------|---|---|---|
-| Background | `--color-bg-primary` | `rgb(9, 9, 11)` | Primary background for all pages |
-| Card Background | `--color-bg-secondary` | `rgb(18, 18, 21)` | Card and input backgrounds |
-| Text Primary | `--color-fg-primary` | `rgb(255, 255, 255)` | Main text, headings |
-| Text Secondary | `--color-fg-secondary` | `rgb(163, 163, 163)` | Secondary text, hints, timestamps |
-| Text Muted | `--color-fg-muted` | `rgb(107, 114, 128)` | Placeholder, disabled text |
-| Accent | `--color-accent` | `rgb(20, 184, 166)` | Primary action buttons |
-| Accent Hover | `--color-accent-hover` | `rgb(45, 212, 191)` | Hover state for buttons |
-| Danger | `--color-danger` | `rgb(239, 68, 68)` | Error text and borders |
-| Danger Background | `--color-error-light` | `rgba(239, 68, 68, 0.1)` | Error backgrounds |
-| Success | `--color-success` | `rgb(34, 197, 94)` | Success messages |
-| Success Background | `--color-success-light` | `rgba(34, 197, 94, 0.1)` | Success backgrounds |
-| Border | `--color-border` | `rgb(39, 39, 42)` | Dividers, borders |
-| Overlay | `--color-overlay-dark` | `rgba(0, 0, 0, 0.5)` | Modal overlays |
+| Purpose            | CSS Variable            | RGB Value                | Notes                             |
+| ------------------ | ----------------------- | ------------------------ | --------------------------------- |
+| Background         | `--color-bg-primary`    | `rgb(9, 9, 11)`          | Primary background for all pages  |
+| Card Background    | `--color-bg-secondary`  | `rgb(18, 18, 21)`        | Card and input backgrounds        |
+| Text Primary       | `--color-fg-primary`    | `rgb(255, 255, 255)`     | Main text, headings               |
+| Text Secondary     | `--color-fg-secondary`  | `rgb(163, 163, 163)`     | Secondary text, hints, timestamps |
+| Text Muted         | `--color-fg-muted`      | `rgb(107, 114, 128)`     | Placeholder, disabled text        |
+| Accent             | `--color-accent`        | `rgb(20, 184, 166)`      | Primary action buttons            |
+| Accent Hover       | `--color-accent-hover`  | `rgb(45, 212, 191)`      | Hover state for buttons           |
+| Danger             | `--color-danger`        | `rgb(239, 68, 68)`       | Error text and borders            |
+| Danger Background  | `--color-error-light`   | `rgba(239, 68, 68, 0.1)` | Error backgrounds                 |
+| Success            | `--color-success`       | `rgb(34, 197, 94)`       | Success messages                  |
+| Success Background | `--color-success-light` | `rgba(34, 197, 94, 0.1)` | Success backgrounds               |
+| Border             | `--color-border`        | `rgb(39, 39, 42)`        | Dividers, borders                 |
+| Overlay            | `--color-overlay-dark`  | `rgba(0, 0, 0, 0.5)`     | Modal overlays                    |
 
 ### Example Usage
 
 In CSS:
+
 ```css
 .my-element {
-  background-color: var(--color-bg-primary);
-  color: var(--color-fg-primary);
+	background-color: var(--color-bg-primary);
+	color: var(--color-fg-primary);
 }
 ```
 
 In Tailwind utilities (if using `@apply`):
+
 ```css
 .my-class {
-  @apply rounded px-4 py-2;
-  background-color: var(--color-accent);
-  color: var(--color-fg-primary);
+	@apply rounded px-4 py-2;
+	background-color: var(--color-accent);
+	color: var(--color-fg-primary);
 }
 ```
 
@@ -67,13 +70,13 @@ To change colors globally, edit the `:root` selector in [src/routes/layout.css](
 
 ## Typography
 
-| Element | Font Size | Font Weight | Line Height | Tailwind Classes | Notes |
-|---------|-----------|-------------|-------------|------------------|-------|
-| Page Title | 28px (1.75rem) | 700 Bold | 1.2 | `text-3xl font-bold` | Main page heading |
-| Section Heading | 20px (1.25rem) | 600 SemiBold | 1.3 | `text-xl font-semibold` | Secondary headings |
-| Body Text | 16px (1rem) | 400 Regular | 1.5 | `text-base leading-relaxed` | Default paragraph text |
-| Small Text | 14px (0.875rem) | 400 Regular | 1.4 | `text-sm` | Labels, helper text, timestamps |
-| Extra Small | 12px (0.75rem) | 400 Regular | 1.3 | `text-xs` | Captions, fine print |
+| Element         | Font Size       | Font Weight  | Line Height | Tailwind Classes            | Notes                           |
+| --------------- | --------------- | ------------ | ----------- | --------------------------- | ------------------------------- |
+| Page Title      | 28px (1.75rem)  | 700 Bold     | 1.2         | `text-3xl font-bold`        | Main page heading               |
+| Section Heading | 20px (1.25rem)  | 600 SemiBold | 1.3         | `text-xl font-semibold`     | Secondary headings              |
+| Body Text       | 16px (1rem)     | 400 Regular  | 1.5         | `text-base leading-relaxed` | Default paragraph text          |
+| Small Text      | 14px (0.875rem) | 400 Regular  | 1.4         | `text-sm`                   | Labels, helper text, timestamps |
+| Extra Small     | 12px (0.75rem)  | 400 Regular  | 1.3         | `text-xs`                   | Captions, fine print            |
 
 **Font Family**: System font stack (San Francisco, Segoe UI, or fallback sans-serif)
 
@@ -81,14 +84,14 @@ To change colors globally, edit the `:root` selector in [src/routes/layout.css](
 
 ## Spacing System
 
-| Scale | Size | CSS Value | Tailwind |
-|-------|------|-----------|----------|
-| xs | 4px | 0.25rem | `p-1`, `m-1` |
-| sm | 8px | 0.5rem | `p-2`, `m-2` |
-| md | 16px | 1rem | `p-4`, `m-4` |
-| lg | 24px | 1.5rem | `p-6`, `m-6` |
-| xl | 32px | 2rem | `p-8`, `m-8` |
-| 2xl | 48px | 3rem | `p-12`, `m-12` |
+| Scale | Size | CSS Value | Tailwind       |
+| ----- | ---- | --------- | -------------- |
+| xs    | 4px  | 0.25rem   | `p-1`, `m-1`   |
+| sm    | 8px  | 0.5rem    | `p-2`, `m-2`   |
+| md    | 16px | 1rem      | `p-4`, `m-4`   |
+| lg    | 24px | 1.5rem    | `p-6`, `m-6`   |
+| xl    | 32px | 2rem      | `p-8`, `m-8`   |
+| 2xl   | 48px | 3rem      | `p-12`, `m-12` |
 
 **Padding**: Use `md` (16px) for standard container padding
 **Margin**: Use multiples of `md` (16px, 32px, 48px)
@@ -99,22 +102,26 @@ To change colors globally, edit the `:root` selector in [src/routes/layout.css](
 ## Layout Rules
 
 ### Mobile Viewport
+
 - **Width**: Full viewport width
 - **Container Padding**: 16px on all sides (`p-4` in Tailwind)
 - **Max Width**: Ignore—full width is intentional
 - **Safe Area**: Use safe area insets for notches/bottom bars on mobile
 
 ### Spacing Between Sections
+
 - **Vertical Gap**: 32px (`gap-8` / `space-y-8`)
 - **Horizontal Gap**: 16px (`gap-4` / `space-x-4`)
 
 ### Cards/Containers
+
 - **Padding**: 16px (`p-4`)
 - **Border**: 1px solid `var(--color-border)` OR no border if dividing with spacing only
 - **Border Radius**: 8px (`rounded-lg`) OR no radius for minimal look
 - **Background**: Same as page background (`var(--color-bg-primary)`) for seamless look OR `var(--color-bg-secondary)` for subtle contrast
 
 ### Forms & Inputs
+
 - **Input Height**: 40px minimum (`min-h-[40px]`)
 - **Padding**: 12px horizontal, 8px vertical (`px-3 py-2`)
 - **Border**: 1px solid `var(--color-border)` with focus on `var(--color-accent)`
@@ -130,6 +137,7 @@ To change colors globally, edit the `:root` selector in [src/routes/layout.css](
 ## Component Patterns
 
 ### Button
+
 - **Height**: 40px minimum (`min-h-[40px]`)
 - **Padding**: 12px horizontal, 8px vertical (`px-4 py-2`)
 - **Border Radius**: 6px (`rounded`)
@@ -141,6 +149,7 @@ To change colors globally, edit the `:root` selector in [src/routes/layout.css](
 - **Font Weight**: 500 (medium) (`font-medium`)
 
 ### Form Elements
+
 - **Container**: Use `.form` class for form wrapper with `space-y-6` spacing
 - **Form Group**: Use `.form-group` for input+label pairs with `space-y-2` spacing
 - **Labels**: Use `.form-label` for consistent styling
@@ -148,20 +157,24 @@ To change colors globally, edit the `:root` selector in [src/routes/layout.css](
 - **Hints**: Use `.form-hint` for helper text below inputs
 
 ### Alerts & Messages
+
 - **Error Alert**: Use `.alert` class for error messages
 - **Success Alert**: Use `.alert .alert-success` for success messages
 - **Structure**: Use `<div class="alert"><p>Message</p></div>`
 
 ### Page Containers
+
 - **Centered Layout** (forms, auth): Use `.page-container` for full-height centered content with `.card` wrapper
 - **Scrollable Layout** (lists, content): Use `.page-container-scroll` for full-height scrollable pages
 - **Card Sections**: Use `.card-section` for grouped content within scrollable pages
 
 ### Page Heading
+
 - **Use `.page-heading`** for centered heading sections
 - **Structure**: Wrap `<h1>` or `<h2>` with optional `<p>` subtitle in `.page-heading`
 
 ### Navigation Bar
+
 - **Position**: Fixed at top or bottom (`fixed top-0` or `fixed bottom-0`)
 - **Height**: 56px (`h-14`)
 - **Background**: `var(--color-bg-primary)` with top border using `var(--color-border)`
@@ -170,12 +183,14 @@ To change colors globally, edit the `:root` selector in [src/routes/layout.css](
 - **Spacing**: Centered items with even distribution (`flex justify-center items-center gap-4`)
 
 ### List Item / Row
+
 - **Height**: 56px minimum (`min-h-14`)
 - **Padding**: 12px horizontal, 8px vertical (`px-3 py-2`)
 - **Border**: Bottom border using `var(--color-border)`
 - **Gap Between Items**: 1px border (visual separation)
 
 ### Modal / Overlay
+
 - **Background**: `var(--color-overlay-dark)`
 - **Content Background**: `var(--color-bg-secondary)`
 - **Padding**: 16px (`p-4`)
@@ -188,23 +203,28 @@ To change colors globally, edit the `:root` selector in [src/routes/layout.css](
 ## States
 
 ### Hover (Desktop - Ignore for Mobile)
+
 Not applicable for mobile-only design. Touch devices do not support hover states. Do not implement hover-only interactions.
 
 ### Active / Pressed
+
 - **Visual Change**: 10% opacity reduction OR slight background color change
 - **Feedback**: Instant (no delay)
 
 ### Disabled
+
 - **Opacity**: 50%
 - **Cursor**: Not allowed (if applicable)
 - **No Interaction**: Prevent clicks
 
 ### Loading
+
 - **Visual**: Text change (e.g., "Loading...") or subtle spinner
 - **Disabled State**: Button becomes disabled during loading
 - **Duration**: Minimal delay expected (<2 seconds typical)
 
 ### Focus (Accessibility)
+
 - **Keyboard Focus**: `var(--color-accent)` border or outline
 - **Mobile**: Not typically visible (touch-based interaction)
 
@@ -213,16 +233,19 @@ Not applicable for mobile-only design. Touch devices do not support hover states
 ## Responsive Behavior
 
 ### Single Column Layout
+
 - All pages use **single column** design
 - No multi-column grids
 - Content stacks vertically
 
 ### Content Width
+
 - Full viewport width (minus safe padding)
 - No horizontal scrolling
 - Text wraps naturally
 
 ### Images & Media
+
 - Scale to full container width
 - Maintain aspect ratio
 - Max width: container width
@@ -234,22 +257,25 @@ Not applicable for mobile-only design. Touch devices do not support hover states
 **All colors must use CSS custom properties defined in [src/routes/layout.css](src/routes/layout.css).**
 
 ### In CSS or Component Styles
+
 ```css
 .component {
-  background-color: var(--color-bg-primary);
-  color: var(--color-fg-primary);
-  border-color: var(--color-border);
+	background-color: var(--color-bg-primary);
+	color: var(--color-fg-primary);
+	border-color: var(--color-border);
 }
 ```
 
 ### In Svelte Components (Inline Styles)
+
 ```svelte
 <div style="background-color: var(--color-bg-secondary); color: var(--color-fg-primary);">
-  Content
+	Content
 </div>
 ```
 
 ### Tailwind Utility Classes
+
 - `rounded-lg` (8px) for containers/cards
 - `rounded` (6px) for inputs/buttons
 - `p-4` (16px) for padding
@@ -262,6 +288,7 @@ Not applicable for mobile-only design. Touch devices do not support hover states
 - `disabled:opacity-50`, `disabled:cursor-not-allowed` for disabled states
 
 ### Avoid Using
+
 - `shadow-*` (no box shadows)
 - `hover:` (no hover effects on mobile)
 - `transition-*` (no animations)
@@ -295,20 +322,24 @@ To change any color globally, edit the `:root` selector in [src/routes/layout.cs
 ## Accessibility Requirements
 
 ### Text Contrast
+
 - White text on black background: **WCAG AAA compliant** (21:1 ratio)
 - Secondary gray text on black: **WCAG AA compliant** (7:1 ratio)
 
 ### Touch Targets
+
 - Minimum 44x44px for interactive elements
 - Button height: 40px minimum
 - Spacing between targets: 8px minimum
 
 ### Semantic HTML
+
 - Use proper HTML elements (`<button>`, `<input>`, `<nav>`, etc.)
 - Include `<label>` elements for form inputs
 - Use `aria-label` for icon-only buttons
 
 ### Focus Management
+
 - Logical tab order
 - Visible focus indicators (though less critical on mobile)
 
@@ -320,39 +351,39 @@ To change any color globally, edit the `:root` selector in [src/routes/layout.cs
 
 ```svelte
 <script lang="ts">
-  // Reactive state using Svelte 5 runes
-  let isLoading = $state(false);
-  let error = $state<string | null>(null);
+	// Reactive state using Svelte 5 runes
+	let isLoading = $state(false);
+	let error = $state<string | null>(null);
 </script>
 
 <div class="page-container">
-  <div class="card">
-    <div class="page-heading">
-      <h2>Page Title</h2>
-      <p>Subtitle or description</p>
-    </div>
+	<div class="card">
+		<div class="page-heading">
+			<h2>Page Title</h2>
+			<p>Subtitle or description</p>
+		</div>
 
-    <form class="form">
-      {#if error}
-        <div class="alert">
-          <p>{error}</p>
-        </div>
-      {/if}
+		<form class="form">
+			{#if error}
+				<div class="alert">
+					<p>{error}</p>
+				</div>
+			{/if}
 
-      <div class="form-group">
-        <label for="input" class="form-label">Label</label>
-        <input id="input" type="text" class="form-input" placeholder="Placeholder" />
-      </div>
+			<div class="form-group">
+				<label for="input" class="form-label">Label</label>
+				<input id="input" type="text" class="form-input" placeholder="Placeholder" />
+			</div>
 
-      <button type="submit" disabled={isLoading} class="btn btn-primary">
-        {isLoading ? 'Loading...' : 'Submit'}
-      </button>
+			<button type="submit" disabled={isLoading} class="btn btn-primary">
+				{isLoading ? 'Loading...' : 'Submit'}
+			</button>
 
-      <p class="page-footer">
-        Link text? <a href="/">Go here</a>
-      </p>
-    </form>
-  </div>
+			<p class="page-footer">
+				Link text? <a href="/">Go here</a>
+			</p>
+		</form>
+	</div>
 </div>
 ```
 
@@ -360,35 +391,35 @@ To change any color globally, edit the `:root` selector in [src/routes/layout.cs
 
 ```svelte
 <script lang="ts">
-  let isLoading = $state(false);
-  let items = $state<string[]>([]);
+	let isLoading = $state(false);
+	let items = $state<string[]>([]);
 </script>
 
 <div class="page-container-scroll">
-  <h1 class="text-3xl font-bold mb-8">Page Title</h1>
+	<h1 class="mb-8 text-3xl font-bold">Page Title</h1>
 
-  <div class="space-y-8">
-    <!-- Content sections -->
-    <div class="card-section">
-      <h2 class="text-xl font-semibold mb-4">Section Title</h2>
-      <p style="color: var(--color-fg-secondary);">Body text here</p>
-    </div>
+	<div class="space-y-8">
+		<!-- Content sections -->
+		<div class="card-section">
+			<h2 class="mb-4 text-xl font-semibold">Section Title</h2>
+			<p style="color: var(--color-fg-secondary);">Body text here</p>
+		</div>
 
-    <!-- List or repeated items -->
-    {#each items as item (item.id)}
-      <div class="pb-4" style="border-bottom: 1px solid var(--color-border);">
-        <p>{item}</p>
-      </div>
-    {/each}
-  </div>
+		<!-- List or repeated items -->
+		{#each items as item (item.id)}
+			<div class="pb-4" style="border-bottom: 1px solid var(--color-border);">
+				<p>{item}</p>
+			</div>
+		{/each}
+	</div>
 
-  <!-- Action buttons -->
-  <div class="mt-8 space-y-3">
-    <button disabled={isLoading} class="btn btn-primary">
-      {isLoading ? 'Loading...' : 'Primary Action'}
-    </button>
-    <button class="btn btn-secondary">Secondary Action</button>
-  </div>
+	<!-- Action buttons -->
+	<div class="mt-8 space-y-3">
+		<button disabled={isLoading} class="btn btn-primary">
+			{isLoading ? 'Loading...' : 'Primary Action'}
+		</button>
+		<button class="btn btn-secondary">Secondary Action</button>
+	</div>
 </div>
 ```
 
@@ -428,8 +459,7 @@ To change any color globally, edit the `:root` selector in [src/routes/layout.cs
 
 ## Revision History
 
-| Date | Author | Changes |
-|------|--------|---------|
+| Date        | Author | Changes                                              |
+| ----------- | ------ | ---------------------------------------------------- |
 | Feb 4, 2026 | System | Updated for Svelte 5 standards and strict minimalism |
-| Feb 4, 2026 | System | Initial design specification |
-
+| Feb 4, 2026 | System | Initial design specification                         |

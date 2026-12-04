@@ -15,7 +15,17 @@
 		hideWhenUnavailable = false
 	}: Props = $props();
 
-	let deferredPrompt = $state<any>(null);
+	interface BeforeInstallPromptEvent extends Event {
+		prompt: () => Promise<void>;
+		userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+	}
+
+	type PWAWindow = Window & {
+		deferredPrompt?: BeforeInstallPromptEvent | null;
+		isPWAInstallAvailable?: boolean;
+	};
+
+	let deferredPrompt = $state<BeforeInstallPromptEvent | null>(null);
 	let showInstallButton = $state(true);
 	let isInstalling = $state(false);
 	let isAlreadyInstalled = $state(false);
@@ -33,9 +43,10 @@
 		}
 
 		// Use the global deferred prompt captured in app.html
-		if ((window as any).deferredPrompt) {
-			deferredPrompt = (window as any).deferredPrompt;
-			isPWASupported = (window as any).isPWAInstallAvailable;
+		const pwaWindow = window as PWAWindow;
+		if (pwaWindow.deferredPrompt) {
+			deferredPrompt = pwaWindow.deferredPrompt;
+			isPWASupported = !!pwaWindow.isPWAInstallAvailable;
 		} else if (hideWhenUnavailable) {
 			// Hide button if installation not available and hideWhenUnavailable is true
 			showInstallButton = false;

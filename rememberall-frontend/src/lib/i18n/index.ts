@@ -16,8 +16,7 @@ const translations: Record<Language, Translations> = {
 };
 
 // Create a writable store for the current language
-const storedLang =
-	typeof window !== 'undefined' ? localStorage.getItem('lang') : null;
+const storedLang = typeof window !== 'undefined' ? localStorage.getItem('lang') : null;
 const initialLang: Language = (storedLang as Language) || 'en';
 
 export const languageTag = writable<Language>(initialLang);
@@ -68,6 +67,10 @@ export function getTranslation(
 }
 
 // Helper to get translations synchronously
-export function tSync(lang: Language, key: string, params?: Record<string, string | number>): string {
+export function tSync(
+	lang: Language,
+	key: string,
+	params?: Record<string, string | number>
+): string {
 	return getTranslation(lang, key, params);
 }

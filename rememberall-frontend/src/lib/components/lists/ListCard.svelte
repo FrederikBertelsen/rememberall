@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { TodoListDto } from '$lib/api/types';
+	import { resolve } from '$app/paths';
 
 	interface Props {
 		list: TodoListDto;
@@ -9,7 +10,7 @@
 </script>
 
 <a
-	href="/lists/{list.id}"
+	href={resolve('/lists/[id]', { id: list.id })}
 	class="block space-y-4 rounded-lg border p-4"
 	style="background-color: var(--color-bg-secondary); border-color: var(--color-border); border-left: 4px solid var(--color-accent);"
 >

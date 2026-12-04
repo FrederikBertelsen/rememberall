@@ -1,17 +1,25 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { ArrowLeft } from 'lucide-svelte';
 	import { authStore } from '$lib/stores/auth.svelte';
 	import { languageTag, tSync } from '$lib/i18n/index';
+	import { getThemePreference, setThemePreference, type ThemePreference } from '$lib/utils/theme';
 	import LanguageSwitcher from '$lib/components/common/LanguageSwitcher.svelte';
 	import PWAInstallButton from '$lib/components/common/PWAInstallButton.svelte';
 
 	let showLogoutConfirm = $state(false);
+	let themePref = $state<ThemePreference>(getThemePreference());
+
+	function chooseTheme(pref: ThemePreference): void {
+		themePref = pref;
+		setThemePreference(pref);
+	}
 
 	async function handleLogout(): Promise<void> {
 		try {
 			await authStore.logout();
-			await goto('/login');
+			await goto(resolve('/login'));
 		} catch {
 			// Error already handled in store
 		}
@@ -23,7 +31,7 @@
 <div class="page-container-scroll flex flex-col">
 	<!-- Back Button -->
 	<a
-		href="/"
+		href={resolve('/')}
 		class="text-md mb-4 inline-flex items-center gap-2 font-medium"
 		style="color: var(--color-accent);"
 	>
@@ -61,6 +69,29 @@
 			</div>
 		{/if}
 
+		<!-- Appearance Section -->
+		<div
+			class="space-y-2 rounded-lg border p-4"
+			style="background-color: var(--color-bg-secondary); border-color: var(--color-border);"
+		>
+			<p class="text-sm font-medium" style="color: var(--color-text-muted);">
+				{tSync(lang, 'pages.settings.appearance')}
+			</p>
+			<div class="flex gap-2">
+				{#each [['system', 'pages.settings.themeSystem'], ['light', 'pages.settings.themeLight'], ['dark', 'pages.settings.themeDark']] as [value, key] (value)}
+					<button
+						onclick={() => chooseTheme(value as ThemePreference)}
+						class="flex-1 rounded border px-3 py-2 text-sm font-medium"
+						style={themePref === value
+							? 'background-color: var(--color-accent); color: var(--color-accent-contrast); border-color: var(--color-accent);'
+							: 'background-color: var(--color-bg-tertiary); color: var(--color-text-primary); border-color: var(--color-border);'}
+					>
+						{tSync(lang, key)}
+					</button>
+				{/each}
+			</div>
+		</div>
+
 		<!-- Language Section -->
 		<div
 			class="flex items-center justify-between rounded-lg border p-4"
@@ -87,7 +118,7 @@
 	onclick={() => (showLogoutConfirm = true)}
 	disabled={authStore.isLoading}
 	class="fixed right-4 bottom-4 left-4 z-40 rounded-lg border px-4 py-3 font-medium disabled:cursor-not-allowed disabled:opacity-50"
-	style="background-color: var(--color-danger); color: var(--color-text-primary); border-color: var(--color-error-light);"
+	style="background-color: var(--color-danger); color: var(--color-danger-contrast); border-color: var(--color-danger);"
 >
 	{authStore.isLoading ? tSync(lang, 'common.loggingOut') : tSync(lang, 'pages.settings.logout')}
 </button>

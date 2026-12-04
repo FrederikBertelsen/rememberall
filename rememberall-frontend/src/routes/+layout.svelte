@@ -2,6 +2,7 @@
 	import './layout.css';
 	import { authStore } from '$lib/stores/auth.svelte';
 	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/stores';
 	import type { Snippet } from 'svelte';
 	import Navbar from '$lib/components/common/Navbar.svelte';
@@ -55,12 +56,12 @@
 
 		// Redirect to login if accessing protected route without auth
 		if (!isPublicRoute && !isAuthenticated) {
-			goto('/login');
+			goto(resolve('/login'));
 		}
 
 		// Redirect to dashboard if accessing login/register while authenticated
 		if (isPublicRoute && isAuthenticated) {
-			goto('/');
+			goto(resolve('/'));
 		}
 	});
 </script>

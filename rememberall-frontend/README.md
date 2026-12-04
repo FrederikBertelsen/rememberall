@@ -1,31 +1,22 @@
-
-
 make sure that no info is leaked through exceptions:
-	for example:
-		update todoItem throws NotFoundException if not found
-		It doens't check if the user has access to the todo list first
-		this means that the user will get unauth if the todo item exists, and notFound if it doesn't exist.
+for example:
+update todoItem throws NotFoundException if not found
+It doens't check if the user has access to the todo list first
+this means that the user will get unauth if the todo item exists, and notFound if it doesn't exist.
 
 update tests to match changes, and test new endpoint
-
 
 add value size check for to backend:check and also hardcoded to sql db
 
 sent notifications aobut changes?
 
-
-
 language switch isn't saved on iphone.
-
 
 admin page, and simple bug report / feedback system.
 
 add IOS install help page?
 
 Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner.
-
-
-
 
 # RememberAll Frontend
 
@@ -62,6 +53,7 @@ Browser → Frontend (/api) → Backend (http://localhost:5000)
 ```
 
 **Benefits:**
+
 - Backend URL never exposed to the browser
 - HttpOnly cookies work securely
 - Centralized API communication point
@@ -113,13 +105,13 @@ This project uses **Svelte 5 runes** for reactive state management without exter
 ```typescript
 // Example store pattern (lib/stores/auth.svelte.ts)
 class AuthStore {
-  currentUser = $state<UserDto | null>(null);
-  isLoading = $state(false);
-  isAuthenticated = $derived(!!this.currentUser);
+	currentUser = $state<UserDto | null>(null);
+	isLoading = $state(false);
+	isAuthenticated = $derived(!!this.currentUser);
 
-  async login(credentials: LoginDto) {
-    // State updates trigger reactivity automatically
-  }
+	async login(credentials: LoginDto) {
+		// State updates trigger reactivity automatically
+	}
 }
 
 export const authStore = new AuthStore();
@@ -129,12 +121,12 @@ Components access stores directly:
 
 ```svelte
 <script lang="ts">
-  import { authStore } from '$lib/stores/auth.svelte';
-  const { currentUser, isAuthenticated } = authStore;
+	import { authStore } from '$lib/stores/auth.svelte';
+	const { currentUser, isAuthenticated } = authStore;
 </script>
 
 {#if isAuthenticated}
-  <p>Hello {currentUser?.name}</p>
+	<p>Hello {currentUser?.name}</p>
 {/if}
 ```
 
@@ -184,56 +176,59 @@ npm run check     # Run svelte-check for type errors
 ### Key Development Patterns
 
 **Creating a Service:**
+
 ```typescript
 // lib/api/services/example.ts
 export async function getExample(id: string) {
-  const response = await fetch(`/api/example/${id}`);
-  if (!response.ok) throw new Error('Failed to fetch');
-  return response.json() as Promise<ExampleDto>;
+	const response = await fetch(`/api/example/${id}`);
+	if (!response.ok) throw new Error('Failed to fetch');
+	return response.json() as Promise<ExampleDto>;
 }
 ```
 
 **Creating a Store:**
+
 ```typescript
 // lib/stores/example.svelte.ts
 export class ExampleStore {
-  items = $state<ExampleDto[]>([]);
-  isLoading = $state(false);
-  error = $state<string | null>(null);
+	items = $state<ExampleDto[]>([]);
+	isLoading = $state(false);
+	error = $state<string | null>(null);
 
-  async loadItems() {
-    this.isLoading = true;
-    try {
-      this.items = await getExamples();
-    } catch (e) {
-      this.error = e instanceof Error ? e.message : 'Unknown error';
-    } finally {
-      this.isLoading = false;
-    }
-  }
+	async loadItems() {
+		this.isLoading = true;
+		try {
+			this.items = await getExamples();
+		} catch (e) {
+			this.error = e instanceof Error ? e.message : 'Unknown error';
+		} finally {
+			this.isLoading = false;
+		}
+	}
 }
 
 export const exampleStore = new ExampleStore();
 ```
 
 **Creating a Component:**
+
 ```svelte
 <script lang="ts">
-  import type { ExampleDto } from '$lib/api/types';
+	import type { ExampleDto } from '$lib/api/types';
 
-  interface Props {
-    example: ExampleDto;
-    onDelete?: (id: string) => void;
-  }
+	interface Props {
+		example: ExampleDto;
+		onDelete?: (id: string) => void;
+	}
 
-  const { example, onDelete } = $props();
+	const { example, onDelete } = $props();
 </script>
 
 <div>
-  <h3>{example.name}</h3>
-  {#if onDelete}
-    <button onclick={() => onDelete(example.id)}>Delete</button>
-  {/if}
+	<h3>{example.name}</h3>
+	{#if onDelete}
+		<button onclick={() => onDelete(example.id)}>Delete</button>
+	{/if}
 </div>
 ```
 
@@ -251,12 +246,14 @@ The frontend communicates with a .NET backend API. All requests go through the p
 ### Key Endpoints
 
 **Authentication:**
+
 - `POST /api/auth/register` - Create account
 - `POST /api/auth/login` - Login
 - `POST /api/auth/logout` - Logout
 - `GET /api/auth/me` - Get current user
 
 **Lists:**
+
 - `POST /api/lists` - Create list
 - `GET /api/lists` - Get all lists
 - `GET /api/lists/{id}` - Get single list
@@ -264,6 +261,7 @@ The frontend communicates with a .NET backend API. All requests go through the p
 - `DELETE /api/lists/{id}` - Delete list
 
 **Items:**
+
 - `POST /api/todoitems` - Create item
 - `GET /api/todoitems/bylist/{listId}` - Get items for list
 - `PATCH /api/todoitems` - Update item
@@ -271,6 +269,7 @@ The frontend communicates with a .NET backend API. All requests go through the p
 - `DELETE /api/todoitems/{id}` - Delete item
 
 **Sharing:**
+
 - `POST /api/invites` - Send invite
 - `GET /api/invites/received` - Get received invites
 - `PATCH /api/invites/{id}/accept` - Accept invite
@@ -282,10 +281,12 @@ See [PROJECT_SOURCE_OF_TRUTH.md](PROJECT_SOURCE_OF_TRUTH.md) for complete API do
 This project supports multiple languages via the i18n system in [src/lib/i18n/](src/lib/i18n/).
 
 **Supported languages:**
+
 - English (en)
 - Danish (da)
 
 To add a new language:
+
 1. Create a new JSON file in `src/lib/messages/` (e.g., `de.json`)
 2. Mirror the structure from existing language files
 3. Update the i18n configuration
@@ -313,16 +314,19 @@ If authentication fails (401), the app redirects to login.
 ## Troubleshooting
 
 ### "Cannot connect to backend"
+
 - Ensure backend is running on `http://localhost:5000`
 - Check that the proxy configuration points to the correct backend URL
 - Verify no firewall is blocking the connection
 
 ### "401 Unauthorized" redirects to login
+
 - Session cookie may have expired
 - Backend may require re-authentication
 - Try logging in again
 
 ### Store state not updating
+
 - Ensure you're using Svelte 5 runes syntax (`$state`, `$derived`)
 - Store file must have `.svelte.ts` extension (not `.ts`)
 - Components must destructure or access state directly

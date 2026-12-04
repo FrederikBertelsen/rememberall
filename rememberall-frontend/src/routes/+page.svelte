@@ -42,10 +42,10 @@
 	async function handleAcceptInvite(inviteId: string): Promise<void> {
 		try {
 			await invitesStore.acceptInvite(inviteId);
-			// Refresh page to show newly added shared list
-			window.location.href = window.location.href;
-		} catch (error) {
-			console.error('Error accepting invite:', error);
+			// Refresh lists so the newly shared list appears
+			await listsStore.fetchLists();
+		} catch {
+			// Error already handled in stores
 		}
 	}
 

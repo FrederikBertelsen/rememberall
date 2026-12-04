@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { itemsStore } from '$lib/stores/items.svelte';
 	import { languageTag, tSync } from '$lib/i18n/index';
-	import type { CreateTodoItemDto, TodoItemDto } from '$lib/api/types';
+	import type { TodoItemDto } from '$lib/api/types';
+
+	const MAX_ITEM_TEXT_LENGTH = 100;
 
 	interface Props {
 		listId: string;
@@ -77,7 +79,7 @@
 			return;
 		}
 
-		if (text.length > 30) {
+		if (text.length > MAX_ITEM_TEXT_LENGTH) {
 			error = tSync($languageTag, 'form.textTooLong');
 			return;
 		}
@@ -165,7 +167,7 @@
 			bind:value={text}
 			disabled={isLoading}
 			placeholder={tSync($languageTag, 'placeholders.itemText')}
-			maxlength="30"
+			maxlength={MAX_ITEM_TEXT_LENGTH}
 			class="form-input w-full"
 			autocomplete="off"
 			onfocus={() => (focused = true)}
@@ -188,7 +190,8 @@
 						class="w-full border-b px-3 py-2 text-left text-sm last:border-b-0"
 						style="border-color: var(--color-border); color: var(--color-text-primary);"
 					>
-						{before}<span style="color: white; font-weight: bold;">{match}</span>{after}
+						{before}<span style="color: var(--color-accent); font-weight: bold;">{match}</span
+						>{after}
 					</button>
 				{/each}
 			</div>
@@ -200,7 +203,10 @@
 	</button>
 
 	<div class="flex items-start justify-between">
-		<p class="form-hint">{text.length}/30 {tSync($languageTag, 'items.characters')}</p>
+		<p class="form-hint">
+			{text.length}/{MAX_ITEM_TEXT_LENGTH}
+			{tSync($languageTag, 'items.characters')}
+		</p>
 		{#if selectedSuggestion}
 			<p class="text-xs" style="color: var(--color-accent);">
 				{tSync($languageTag, 'items.reuseCompletedItem')}

@@ -16,7 +16,7 @@ Edit mode has been successfully implemented for the RememberAll todo list applic
 ✅ **Change Counter** - Save button shows `Save (X)` with count of changes  
 ✅ **Minimum Height** - Uncompleted items section has 200px minimum height  
 ✅ **Visual Feedback** - Items move between sections, strikethrough shows state  
-✅ **Safety** - All changes preview locally before persisting  
+✅ **Safety** - All changes preview locally before persisting
 
 ### Technical Implementation
 
@@ -25,16 +25,18 @@ Edit mode has been successfully implemented for the RememberAll todo list applic
 ✅ **Optimized Sync** - Only changed items sent to server  
 ✅ **Error Resilience** - Edit mode stays active on sync errors (allows retry)  
 ✅ **Mobile-First** - Touch-optimized checkboxes and buttons  
-✅ **Internationalized** - English and Danish messages  
+✅ **Internationalized** - English and Danish messages
 
 ---
 
 ## Files Modified
 
 ### 1. Page Component
+
 **File:** `src/routes/lists/[id]/+page.svelte`
 
 **Changes:**
+
 - Added edit mode state (`isEditMode`, `localItems`, `isSaving`)
 - Added computed values (`changedItems`, `displayItems`)
 - Implemented 5 handler functions:
@@ -49,15 +51,19 @@ Edit mode has been successfully implemented for the RememberAll todo list applic
 - Applied minimum height (`min-h-50`) to uncompleted items
 
 ### 2. English Messages
+
 **File:** `src/lib/messages/en.json`
 
 **Changes:**
+
 - Added `pages.listDetail.saving`: "Saving..."
 
 ### 3. Danish Messages
+
 **File:** `src/lib/messages/da.json`
 
 **Changes:**
+
 - Added `pages.listDetail.saving`: "Gemmer..."
 
 ---
@@ -104,6 +110,7 @@ Edit mode has been successfully implemented for the RememberAll todo list applic
 ## Code Examples
 
 ### State Initialization
+
 ```typescript
 // View/Edit mode toggle
 let isEditMode = $state(false);
@@ -113,63 +120,66 @@ let localItems = $state<Record<string, boolean>>({});
 
 // Computed: items that changed
 let changedItems = $derived.by(() => {
-  return Object.entries(localItems)
-    .filter(([itemId, isCompleted]) => {
-      const item = items.find((i) => i.id === itemId);
-      return item && item.isCompleted !== isCompleted;
-    })
-    .map(([itemId]) => itemId);
+	return Object.entries(localItems)
+		.filter(([itemId, isCompleted]) => {
+			const item = items.find((i) => i.id === itemId);
+			return item && item.isCompleted !== isCompleted;
+		})
+		.map(([itemId]) => itemId);
 });
 ```
 
 ### Enter Edit Mode
+
 ```typescript
 function enterEditMode(): void {
-  // Snapshot current state as baseline
-  localItems = items.reduce(
-    (acc, item) => {
-      acc[item.id] = item.isCompleted;
-      return acc;
-    },
-    {} as Record<string, boolean>
-  );
-  isEditMode = true;
+	// Snapshot current state as baseline
+	localItems = items.reduce(
+		(acc, item) => {
+			acc[item.id] = item.isCompleted;
+			return acc;
+		},
+		{} as Record<string, boolean>
+	);
+	isEditMode = true;
 }
 ```
 
 ### Toggle in Edit Mode
+
 ```typescript
 function handleToggleInEditMode(itemId: string): void {
-  // Only update local state, no server call
-  localItems[itemId] = !localItems[itemId];
+	// Only update local state, no server call
+	localItems[itemId] = !localItems[itemId];
 }
 ```
 
 ### Save Changes
+
 ```typescript
 async function handleSaveChanges(): Promise<void> {
-  if (changedItems.length === 0) {
-    exitEditMode();
-    return;
-  }
+	if (changedItems.length === 0) {
+		exitEditMode();
+		return;
+	}
 
-  isSaving = true;
-  try {
-    // Send only changed items
-    for (const itemId of changedItems) {
-      const newState = localItems[itemId];
-      if (newState) {
-        await itemsStore.completeItem(itemId, listId);
-      } else {
-        await itemsStore.incompleteItem(itemId, listId);
-      }
-    }
-    exitEditMode();
-  } catch (err) {
-    // Error handled in store
-  } finally {
-    isSaving = false;
-  }
+	isSaving = true;
+	try {
+		// Send only changed items
+		for (const itemId of changedItems) {
+			const newState = localItems[itemId];
+			if (newState) {
+				await itemsStore.completeItem(itemId, listId);
+			} else {
+				await itemsStore.incompleteItem(itemId, listId);
+			}
+		}
+		exitEditMode();
+	} catch (err) {
+		// Error handled in store
+	} finally {
+		isSaving = false;
+	}
 }
 ```
 
@@ -241,6 +251,7 @@ async function handleSaveChanges(): Promise<void> {
 ### Automated Testing (Optional)
 
 Consider adding tests for:
+
 - State initialization on enter/exit edit mode
 - Toggle logic (local state updates)
 - Change detection (changedItems computation)
@@ -254,7 +265,7 @@ Consider adding tests for:
 ✅ Modern browsers (Chrome, Firefox, Safari, Edge)  
 ✅ Mobile browsers (iOS Safari, Chrome Mobile)  
 ✅ Touch devices (phones, tablets)  
-✅ Desktop browsers (for development)  
+✅ Desktop browsers (for development)
 
 ---
 
@@ -334,6 +345,6 @@ Edit mode is now live and ready for users. The feature successfully:
 ✅ **Minimizes errors** with clear visual feedback  
 ✅ **Maintains simplicity** without overengineering  
 ✅ **Supports batching** for efficient multi-item updates  
-✅ **Handles errors** gracefully with retry capability  
+✅ **Handles errors** gracefully with retry capability
 
 The implementation is clean, maintainable, and production-ready.

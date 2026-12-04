@@ -11,9 +11,8 @@
 
 	let { children }: Props = $props();
 
-	// Track device type and screen dimensions
+	// Track device type
 	let isMobileDevice = $state(true); // Default to true to avoid flash
-	let innerWidth = $state(browser ? window.innerWidth : 800);
 
 	// Check if device is mobile/touch-based using modern media queries
 	function checkIsMobile(): boolean {
@@ -48,7 +47,6 @@
 			isMobileDevice = checkIsMobile();
 
 			const handleResize = () => {
-				innerWidth = window.innerWidth;
 				isMobileDevice = checkIsMobile();
 			};
 

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { authStore } from '$lib/stores/auth.svelte';
 	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { languageTag, tSync } from '$lib/i18n/index';
 	import type { LoginDto } from '$lib/api/types';
 	import Logo from '$lib/components/common/Logo.svelte';
@@ -30,7 +31,7 @@
 		try {
 			const credentials: LoginDto = { email, password };
 			await authStore.login(credentials);
-			await goto('/');
+			await goto(resolve('/'));
 		} catch {
 			formError = authStore.error || tSync($languageTag, 'form.loginFailed');
 		}
@@ -81,7 +82,7 @@
 
 			<p class="page-footer">
 				{tSync($languageTag, 'auth.dontHaveAccount')}
-				<a href="/register">{tSync($languageTag, 'common.signUp')}</a>
+				<a href={resolve('/register')}>{tSync($languageTag, 'common.signUp')}</a>
 			</p>
 		</form>
 	</div>

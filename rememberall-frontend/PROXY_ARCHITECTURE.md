@@ -21,23 +21,28 @@ Backend (http://localhost:5000)
 ### Key Benefits
 
 ✅ **Security**
+
 - Backend URL hidden from browser
 - Backend never directly exposed to client
 - Reduces attack surface
 
 ✅ **CORS Simplified**
+
 - Frontend-to-backend is internal network (no CORS needed)
 - Browser-to-frontend is same-origin (no CORS headers needed)
 
 ✅ **Secure Cookies**
+
 - Backend can now use HttpOnly cookies (not accessible from JavaScript)
 - Prevents XSS attacks from stealing tokens
 
 ✅ **Flexibility**
+
 - Change backend URL without modifying client code
 - Easy to switch between dev/staging/prod backends
 
 ✅ **Centralization**
+
 - All backend calls in one place
 - Easy to add logging, rate limiting, monitoring
 
@@ -46,12 +51,14 @@ Backend (http://localhost:5000)
 ## Files Created/Modified
 
 ### Created
+
 - **`src/routes/api/[...path]/+server.ts`** - The proxy server route
   - Forwards GET, POST, PATCH, DELETE requests to backend
   - Handles error responses
   - Transparent cookie forwarding
 
 ### Modified
+
 - **`src/lib/api/client.ts`**
   - Changed API_BASE_URL from `http://localhost:5000/api` → `/api`
   - Removed `credentials: 'include'` (same-origin by default)
@@ -72,39 +79,43 @@ Backend (http://localhost:5000)
 ## How It Works
 
 ### 1. Browser Makes Request
+
 ```typescript
 // In component or store
 const response = await fetch('/api/auth/login', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify(credentials)
+	method: 'POST',
+	headers: { 'Content-Type': 'application/json' },
+	body: JSON.stringify(credentials)
 });
 ```
 
 ### 2. Frontend Proxy Receives Request
+
 ```typescript
 // src/routes/api/[...path]/+server.ts
 export const POST: RequestHandler = async ({ params, request }) => {
-  const path = params.path; // 'auth/login'
-  const backendUrl = `http://localhost:5000/api/${path}`;
-  
-  const response = await fetch(backendUrl, {
-    method: 'POST',
-    headers: getForwardedHeaders(request),
-    body: await request.text(),
-    credentials: 'include'
-  });
-  
-  return forwardResponse(response);
+	const path = params.path; // 'auth/login'
+	const backendUrl = `http://localhost:5000/api/${path}`;
+
+	const response = await fetch(backendUrl, {
+		method: 'POST',
+		headers: getForwardedHeaders(request),
+		body: await request.text(),
+		credentials: 'include'
+	});
+
+	return forwardResponse(response);
 };
 ```
 
 ### 3. Backend Processes & Returns Response
+
 - Backend sets HttpOnly cookie in response
 - Response forwarded back through proxy
 - Cookie is set in browser automatically
 
 ### 4. Subsequent Requests Include Cookie
+
 - Browser includes cookie automatically (same-origin)
 - Proxy forwards cookie to backend (credentials: 'include')
 - Backend validates request with cookie
@@ -114,11 +125,13 @@ export const POST: RequestHandler = async ({ params, request }) => {
 ## Cookie Security Improvements
 
 ### Before (Direct Calls)
+
 - Backend sets cookie with HttpOnly flag ✓
 - But browser could see it with JS (if flag not set) ✗
 - CORS complexity ✗
 
 ### After (Proxy Pattern)
+
 - Backend sets HttpOnly cookie ✓
 - Browser cannot access with JS ✓
 - Proxy transparently forwards cookie ✓
@@ -159,18 +172,20 @@ All API calls automatically go through the proxy!
 ### When Making API Calls
 
 **Old Way** (Direct):
+
 ```typescript
 const response = await fetch('http://localhost:5000/api/lists', {
-  method: 'GET',
-  credentials: 'include'
+	method: 'GET',
+	credentials: 'include'
 });
 ```
 
 **New Way** (Proxy):
+
 ```typescript
 const response = await fetch('/api/lists', {
-  method: 'GET'
-  // No credentials needed (same-origin)
+	method: 'GET'
+	// No credentials needed (same-origin)
 });
 ```
 
@@ -195,12 +210,14 @@ const BACKEND_URL = 'http://localhost:5000/api'; // Change this
 ## Architecture Decision
 
 This proxy pattern is the industry standard for:
+
 - ✅ Next.js applications
 - ✅ SvelteKit applications
 - ✅ Nuxt applications
 - ✅ Remix applications
 
 It provides the best balance of:
+
 - Security
 - Performance
 - Developer experience

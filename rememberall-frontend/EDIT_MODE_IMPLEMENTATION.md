@@ -24,51 +24,54 @@ let isSaving = $state(false);
 
 // Computed: items that have changed from their original state
 let changedItems = $derived.by(() => {
-  return Object.entries(localItems)
-    .filter(([itemId, isCompleted]) => {
-      const item = items.find((i) => i.id === itemId);
-      return item && item.isCompleted !== isCompleted;
-    })
-    .map(([itemId]) => itemId);
+	return Object.entries(localItems)
+		.filter(([itemId, isCompleted]) => {
+			const item = items.find((i) => i.id === itemId);
+			return item && item.isCompleted !== isCompleted;
+		})
+		.map(([itemId]) => itemId);
 });
 
 // Computed: display items with local edits applied (or server state in view mode)
 let displayItems = $derived.by(() => {
-  if (!isEditMode) return items;
-  
-  return items.map((item) => {
-    const localState = localItems[item.id];
-    return localState !== undefined 
-      ? { ...item, isCompleted: localState }
-      : item;
-  });
+	if (!isEditMode) return items;
+
+	return items.map((item) => {
+		const localState = localItems[item.id];
+		return localState !== undefined ? { ...item, isCompleted: localState } : item;
+	});
 });
 ```
 
 ### 2. **Event Handlers**
 
 #### `enterEditMode()`
+
 - Snapshots current item states as baseline
 - Activates edit mode
 - Shows checkbox toggles instead of read-only items
 
 #### `exitEditMode()`
+
 - Clears local changes
 - Deactivates edit mode
 - Returns to view mode
 
 #### `handleToggleInEditMode(itemId)`
+
 - Updates local state only (no server call)
 - Items visually move between sections immediately
 - User can see all planned changes
 
 #### `handleSaveChanges()`
+
 - Sends only changed items to server (optimized)
 - Shows loading state while syncing
 - Exits edit mode on success
 - Leaves edit mode active on error (allows retry)
 
 #### `handleCancelChanges()`
+
 - Discards all local changes
 - Returns to view mode
 
@@ -77,10 +80,12 @@ let displayItems = $derived.by(() => {
 #### Header Controls
 
 **View Mode:**
+
 - Shows existing controls (Share, Delete/Leave, **Edit** button)
 - Edit button visible to enter edit mode
 
 **Edit Mode:**
+
 - Shows **Cancel** and **Save** buttons
 - Save button displays count of changed items: `Save (3)`
 - Both buttons disabled during save operation
@@ -89,11 +94,13 @@ let displayItems = $derived.by(() => {
 #### Item Rendering
 
 **View Mode:**
+
 - Normal ItemRow component display
 - Tap to toggle completes/incompletes item immediately
 - Long press opens edit/delete modal
 
 **Edit Mode:**
+
 - Interactive checkbox toggles for each item
 - Visual feedback: checked/unchecked state
 - Strikethrough text for completed items
@@ -118,9 +125,11 @@ let displayItems = $derived.by(() => {
 Added new i18n strings:
 
 **English** (`src/lib/messages/en.json`):
+
 - `pages.listDetail.saving`: "Saving..."
 
 **Danish** (`src/lib/messages/da.json`):
+
 - `pages.listDetail.saving`: "Gemmer..."
 
 ### 5. **Data Flow**
@@ -153,7 +162,7 @@ Edit Mode
 ### Preventing Accidental Toggles
 
 1. **Before:** Single tap toggles item → immediate server sync → hard to notice/undo
-2. **After:** 
+2. **After:**
    - Tap "Edit" button to intentionally enter edit mode
    - Tap checkbox toggles item locally (preview)
    - Review all changes before saving

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { languageTag, setLanguage, tSync } from '$lib/i18n/index';
+	import { languageTag, setLanguage } from '$lib/i18n/index';
 	import type { Language } from '$lib/i18n/index';
 
 	interface Props {
@@ -36,7 +36,7 @@
 				style="background-color: {$languageTag === lang.code
 					? 'var(--color-accent)'
 					: 'transparent'}; color: {$languageTag === lang.code
-					? 'white'
+					? 'var(--color-accent-contrast)'
 					: 'var(--color-text-primary)'}"
 			>
 				{lang.label}

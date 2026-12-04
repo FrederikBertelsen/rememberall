@@ -12,7 +12,8 @@
 
 	let { show = $bindable(false), listId, isLoading = false, onAdd }: Props = $props();
 
-	let itemFormRef = $state<any>(null);
+	// ItemForm exposes addCurrentText() imperatively
+	let itemFormRef = $state<{ addCurrentText: () => Promise<void> } | null>(null);
 
 	let viewportState = createViewportState();
 	let modalTopPercent = $derived(calculateModalPosition(viewportState, 300).topPercent);

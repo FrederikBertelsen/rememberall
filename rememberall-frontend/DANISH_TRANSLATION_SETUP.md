@@ -29,15 +29,18 @@ The i18n system consists of:
 ### Core i18n Files
 
 #### `src/lib/i18n/index.ts` (New)
+
 **Purpose**: Central hub for all translation logic
 
 **Key Exports**:
+
 - `languageTag` - Writable store containing current language ('en' or 'da')
 - `setLanguage(lang: Language)` - Function to change language
 - `tSync(lang: Language, key: string, params?: Record<string, string | number>)` - Synchronous translation
 - `Language` - Type definition for 'en' | 'da'
 
 **Features**:
+
 - Auto-persists language choice to localStorage
 - Auto-updates HTML `lang` attribute on language change
 - Supports nested translation keys with dot notation (e.g., 'form.emailRequired')
@@ -46,7 +49,9 @@ The i18n system consists of:
 ### Translation Files
 
 #### `messages/en.json` (New)
+
 Contains all English strings organized by feature:
+
 - `common` - Common UI elements (Sign in, Password, Email, etc.)
 - `form` - Form validation messages
 - `placeholders` - Input placeholders
@@ -60,6 +65,7 @@ Contains all English strings organized by feature:
 - `auth` - Authentication-related text
 
 #### `messages/da.json` (New)
+
 Complete Danish translations of all strings in `en.json`
 
 ### Component Updates
@@ -67,6 +73,7 @@ Complete Danish translations of all strings in `en.json`
 #### Auth Pages
 
 **`src/routes/login/+page.svelte`** - Updated with:
+
 - i18n imports: `languageTag`, `tSync`
 - LanguageSwitcher component display
 - Form validation messages using translations
@@ -75,6 +82,7 @@ Complete Danish translations of all strings in `en.json`
 - Error messages using translations
 
 **`src/routes/register/+page.svelte`** - Updated with:
+
 - Same i18n setup as login page
 - All form labels, placeholders, hints translated
 - Dynamic button text based on loading state
@@ -82,11 +90,13 @@ Complete Danish translations of all strings in `en.json`
 #### Navigation
 
 **`src/lib/components/common/Navbar.svelte`** - Updated with:
+
 - i18n imports
 - Logout button text translated
 - Menu aria-label translated
 
 **`src/lib/components/common/LanguageSwitcher.svelte`** (New) - Features:
+
 - Language toggle buttons (English/Dansk)
 - Visual indicator of current language
 - Tailwind-styled with accent colors
@@ -94,6 +104,7 @@ Complete Danish translations of all strings in `en.json`
 #### List Management
 
 **`src/lib/components/lists/ListForm.svelte`** - Updated with:
+
 - "Create New List" button label
 - Modal heading translated
 - Input placeholder for list name
@@ -101,6 +112,7 @@ Complete Danish translations of all strings in `en.json`
 - Character count label
 
 **`src/lib/components/lists/ShareForm.svelte`** - Updated with:
+
 - "Share List" button label
 - Modal heading translated
 - Email validation messages
@@ -110,6 +122,7 @@ Complete Danish translations of all strings in `en.json`
 #### Item Management
 
 **`src/lib/components/items/ItemForm.svelte`** - Updated with:
+
 - Item validation messages
 - Input placeholder for item text
 - Add/Cancel button labels
@@ -119,6 +132,7 @@ Complete Danish translations of all strings in `en.json`
 #### Dashboard
 
 **`src/routes/+page.svelte`** - Updated with:
+
 - "Invitations" section heading
 - Accept/Decline buttons
 - Revoke invitation button
@@ -129,11 +143,11 @@ Complete Danish translations of all strings in `en.json`
 
 ```svelte
 <script lang="ts">
-  import { languageTag, tSync } from '$lib/i18n/index';
+	import { languageTag, tSync } from '$lib/i18n/index';
 </script>
 
 <button>
-  {tSync($languageTag, 'buttons.add')}
+	{tSync($languageTag, 'buttons.add')}
 </button>
 
 <input placeholder={tSync($languageTag, 'placeholders.email')} />
@@ -143,7 +157,7 @@ Complete Danish translations of all strings in `en.json`
 
 ```svelte
 <script lang="ts">
-  import { languageTag } from '$lib/i18n/index';
+	import { languageTag } from '$lib/i18n/index';
 </script>
 
 <p>Current language: {$languageTag}</p>
@@ -153,7 +167,7 @@ Complete Danish translations of all strings in `en.json`
 
 ```svelte
 <script lang="ts">
-  import { setLanguage } from '$lib/i18n/index';
+	import { setLanguage } from '$lib/i18n/index';
 </script>
 
 <button onclick={() => setLanguage('da')}>Dansk</button>
@@ -171,20 +185,22 @@ Complete Danish translations of all strings in `en.json`
 To add new translations:
 
 1. **Add to `messages/en.json`**:
+
    ```json
    {
-     "newSection": {
-       "newKey": "New English text"
-     }
+   	"newSection": {
+   		"newKey": "New English text"
+   	}
    }
    ```
 
 2. **Add to `messages/da.json`**:
+
    ```json
    {
-     "newSection": {
-       "newKey": "Ny dansk tekst"
-     }
+   	"newSection": {
+   		"newKey": "Ny dansk tekst"
+   	}
    }
    ```
 
@@ -219,6 +235,7 @@ To add new translations:
 ## Browser Compatibility
 
 Works with all modern browsers that support:
+
 - Svelte 5 (with runes)
 - localStorage API
 - ES6+ JavaScript

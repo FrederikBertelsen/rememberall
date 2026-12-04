@@ -7,8 +7,8 @@ const __dirname = dirname(__filename);
 
 const sizes = [512, 192, 180, 32, 16];
 const screenshotSizes = [
-	{ width: 540, height: 720, name: 'icon-540' },   // Mobile narrow
-	{ width: 1280, height: 720, name: 'icon-1280' }  // Desktop wide
+	{ width: 540, height: 720, name: 'icon-540' }, // Mobile narrow
+	{ width: 1280, height: 720, name: 'icon-1280' } // Desktop wide
 ];
 const inputFile = join(__dirname, 'static', 'icon-1024.png');
 
@@ -18,7 +18,7 @@ async function generateIcons() {
 	try {
 		for (const size of sizes) {
 			const outputFile = join(__dirname, 'static', `icon-${size}.png`);
-			
+
 			await sharp(inputFile)
 				.resize(size, size, {
 					kernel: sharp.kernel.lanczos3,
@@ -27,7 +27,7 @@ async function generateIcons() {
 				})
 				.png({ quality: 100, compressionLevel: 9 })
 				.toFile(outputFile);
-			
+
 			console.log(`✓ Generated icon-${size}.png (${size}x${size})`);
 		}
 
@@ -39,7 +39,7 @@ async function generateIcons() {
 				.resize(screenshot.width, screenshot.height, {
 					kernel: sharp.kernel.lanczos3,
 					fit: 'contain',
-					background: { r: 18, g: 18, b: 21, alpha: 1 }  // --color-bg-secondary
+					background: { r: 18, g: 18, b: 21, alpha: 1 } // --color-bg-secondary
 				})
 				.png({ quality: 100, compressionLevel: 9 })
 				.toFile(outputFile);

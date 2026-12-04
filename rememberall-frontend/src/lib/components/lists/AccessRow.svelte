@@ -18,9 +18,7 @@
 >
 	<div>
 		<p class="text-sm font-medium" style="color: var(--color-text-primary);">{access.userName}</p>
-		<p class="text-xs" style="color: var(--color-text-secondary);">
-			{tSync(lang, 'access.hasAccess')}
-		</p>
+		<p class="text-xs" style="color: var(--color-text-secondary);">{access.userEmail}</p>
 	</div>
 
 	{#if onRevoke}
@@ -28,7 +26,7 @@
 			onclick={() => onRevoke?.(access.id)}
 			disabled={isLoading}
 			class="rounded border px-3 py-1 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
-			style="background-color: var(--color-danger); color: var(--color-error-light); border-color: var(--color-error-light);"
+			style="background-color: var(--color-danger); color: var(--color-danger-contrast); border-color: var(--color-danger);"
 			title={tSync(lang, 'access.revokeAccess')}
 		>
 			{tSync(lang, 'buttons.remove')}

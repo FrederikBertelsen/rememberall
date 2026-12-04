@@ -2,22 +2,24 @@
 	import { browser } from '$app/environment';
 	import { page } from '$app/stores';
 	import { goto } from '$app/navigation';
-	import { ArrowLeft, Plus, Trash2, Users } from 'lucide-svelte';
+	import { resolve } from '$app/paths';
+	import { ArrowLeft, Plus, Settings, Trash2 } from 'lucide-svelte';
 	import { authStore } from '$lib/stores/auth.svelte';
 	import { listsStore } from '$lib/stores/lists.svelte';
 	import { itemsStore } from '$lib/stores/items.svelte';
 	import { accessStore } from '$lib/stores/access.svelte';
-	import { invitesStore } from '$lib/stores/invites.svelte';
 	import { languageTag, tSync } from '$lib/i18n/index';
-	import { createViewportState, calculateModalPosition } from '$lib/utils/viewport.svelte';
+	import * as presenceService from '$lib/api/services/presence';
 	import ItemRow from '$lib/components/items/ItemRow.svelte';
-	import AccessRow from '$lib/components/lists/AccessRow.svelte';
+	import EditableItemRow from '$lib/components/items/EditableItemRow.svelte';
 	import ItemFormModal from '$lib/components/items/ItemFormModal.svelte';
-	import ShareFormModal from '$lib/components/lists/ShareFormModal.svelte';
+	import ListSettingsModal from '$lib/components/lists/ListSettingsModal.svelte';
+	import Modal from '$lib/components/common/Modal.svelte';
 	import type {
-		CreateInviteDto,
 		CreateBatchTodoItemDto,
-		UpdateBatchTodoItemDto
+		UpdateBatchTodoItemDto,
+		DisplayTodoItem,
+		EditingUserDto
 	} from '$lib/api/types';
 
 	const listId = $page.params.id ?? '';
@@ -26,10 +28,7 @@
 	let access = $derived(listId ? accessStore.getAccessForList(listId) : []);
 	let isOwner = $derived(list ? list.ownerId === authStore.currentUser?.id : false);
 	let showItemForm = $state(false);
-	let showShareForm = $state(false);
-	let showAccessModal = $state(false);
-	let showDeleteListConfirm = $state(false);
-	let showLeaveListConfirm = $state(false);
+	let showSettings = $state(false);
 	let showEditDeleteItem = $state(false);
 	let itemToEdit = $state<string | null>(null);
 	let editText = $state<string>('');
@@ -45,80 +44,22 @@
 	}
 	let pendingNewItems = $state<PendingNewItem[]>([]);
 
-	// Viewport state for modal positioning
-	let viewportState = createViewportState();
-	let leaveModalTopPercent = $derived(calculateModalPosition(viewportState, 200).topPercent);
-	let accessModalTopPercent = $derived(calculateModalPosition(viewportState, 400).topPercent);
-	let deleteModalTopPercent = $derived(calculateModalPosition(viewportState, 200).topPercent);
-	let editItemModalTopPercent = $derived(calculateModalPosition(viewportState, 300).topPercent);
-
-	// Long press handling for edit mode
-	let longPressTimer: ReturnType<typeof setTimeout> | null = null;
-	let longPressDetected = $state(false);
-	let longPressInitialPos = $state<{ x: number; y: number } | null>(null);
-	let longPressThreshold = 10; // pixels - movement beyond this cancels long press
+	// Who else is editing this list (presence)
+	let editors = $state<EditingUserDto[]>([]);
+	let otherEditors = $derived(editors.filter((e) => e.userId !== authStore.currentUser?.id));
+	let editingByOthers = $derived(otherEditors.length > 0);
+	let editingBanner = $derived(
+		otherEditors.length === 1
+			? tSync($languageTag, 'pages.listDetail.editingBy', { name: otherEditors[0].userName })
+			: tSync($languageTag, 'pages.listDetail.editingByMultiple', {
+					names: otherEditors.map((e) => e.userName).join(', ')
+				})
+	);
 
 	// Track completed section position for scroll anchoring
 	let completedSectionRef = $state<HTMLDivElement | null>(null);
 	let uncompletedSectionRef = $state<HTMLDivElement | null>(null);
 	let lastKnownPosition = $state<number | null>(null);
-
-	function handleLongPressStart(itemId: string, event: MouseEvent | TouchEvent) {
-		if (!isEditMode) return;
-		longPressDetected = false;
-
-		// Get initial position
-		if (event instanceof TouchEvent && event.touches.length > 0) {
-			longPressInitialPos = { x: event.touches[0].clientX, y: event.touches[0].clientY };
-		} else if (event instanceof MouseEvent) {
-			longPressInitialPos = { x: event.clientX, y: event.clientY };
-		}
-
-		longPressTimer = setTimeout(() => {
-			longPressDetected = true;
-			handleLongPressItem(itemId);
-		}, 500);
-	}
-
-	function handleLongPressMove(event: MouseEvent | TouchEvent) {
-		if (!longPressTimer || !longPressInitialPos) return;
-
-		let currentX: number, currentY: number;
-		if (event instanceof TouchEvent && event.touches.length > 0) {
-			currentX = event.touches[0].clientX;
-			currentY = event.touches[0].clientY;
-		} else if (event instanceof MouseEvent) {
-			currentX = event.clientX;
-			currentY = event.clientY;
-		} else {
-			return;
-		}
-
-		// Calculate distance moved
-		const deltaX = Math.abs(currentX - longPressInitialPos.x);
-		const deltaY = Math.abs(currentY - longPressInitialPos.y);
-
-		// If moved beyond threshold, cancel long press
-		if (deltaX > longPressThreshold || deltaY > longPressThreshold) {
-			handleLongPressEnd();
-		}
-	}
-
-	function handleLongPressEnd() {
-		if (longPressTimer) {
-			clearTimeout(longPressTimer);
-			longPressTimer = null;
-		}
-		longPressDetected = false;
-		longPressInitialPos = null;
-	}
-
-	function handleItemClick(itemId: string) {
-		// Only toggle if not in a long press
-		if (!longPressDetected) {
-			handleToggleInEditMode(itemId);
-		}
-	}
 
 	// Enhanced local state for edit mode
 	interface LocalItemState {
@@ -148,7 +89,7 @@
 	});
 
 	// Computed: items with local edits applied for display
-	let displayItems = $derived.by(() => {
+	let displayItems = $derived.by((): DisplayTodoItem[] => {
 		return items.map((item) => {
 			if (!isEditMode) return item;
 
@@ -163,10 +104,6 @@
 					localState.isCompleted !== undefined ? localState.isCompleted : item.isCompleted,
 				localNewText: localState.newText,
 				localMarkedForDeletion: localState.markedForDeletion || false
-			} as typeof item & {
-				localIsCompleted: boolean;
-				localNewText?: string;
-				localMarkedForDeletion: boolean;
 			};
 		});
 	});
@@ -180,7 +117,7 @@
 		const filtered = displayItems.filter((i) => {
 			if (!isEditMode) return !i.isCompleted;
 			// In edit mode: show originally uncompleted OR completed items that are now locally uncompleted
-			return !i.isCompleted || (i.isCompleted && (i as any).localIsCompleted === false);
+			return !i.isCompleted || (i.isCompleted && i.localIsCompleted === false);
 		});
 
 		if (!isEditMode) {
@@ -195,25 +132,47 @@
 			.filter((i) => !i.isCompleted)
 			.sort((a, b) => new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime());
 		const newlyUnchecked = filtered
-			.filter((i) => i.isCompleted && (i as any).localIsCompleted === false)
+			.filter((i) => i.isCompleted && i.localIsCompleted === false)
 			.sort((a, b) => new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime());
 
 		return [...originallyUncompleted, ...newlyUnchecked];
 	});
 
-	async function handleToggleItem(itemId: string): Promise<void> {
-		if (!listId) return;
-		const item = items.find((i) => i.id === itemId);
-		if (!item) return;
+	// ---------------------------------------------------------------------------
+	// Presence (edit-mode indicator + soft lock)
+	// ---------------------------------------------------------------------------
 
-		if (item.isCompleted) {
-			await itemsStore.incompleteItem(itemId, listId);
-		} else {
-			await itemsStore.completeItem(itemId, listId);
+	let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
+
+	function stopHeartbeat(): void {
+		if (heartbeatTimer) {
+			clearInterval(heartbeatTimer);
+			heartbeatTimer = null;
 		}
 	}
 
-	function enterEditMode(): void {
+	function startHeartbeat(): void {
+		stopHeartbeat();
+		heartbeatTimer = setInterval(async () => {
+			try {
+				editors = await presenceService.enterEditing(listId);
+			} catch {
+				// Keep the last known state; the next tick retries
+			}
+		}, 30000);
+	}
+
+	async function refreshEditors(): Promise<void> {
+		try {
+			editors = await presenceService.getActiveEditors(listId);
+		} catch {
+			// Background polling - ignore transient errors
+		}
+	}
+
+	async function enterEditMode(): Promise<void> {
+		if (editingByOthers) return;
+
 		// Initialize local state for all current items (only completion state)
 		localItems = items.reduce(
 			(acc, item) => {
@@ -226,9 +185,21 @@
 		isEditMode = true;
 		// Reset position tracking when entering edit mode
 		lastKnownPosition = null;
+
+		try {
+			editors = await presenceService.enterEditing(listId);
+		} catch {
+			// Presence is non-fatal; editing still works
+		}
+		startHeartbeat();
 	}
 
 	function exitEditMode(): void {
+		stopHeartbeat();
+		if (listId) {
+			presenceService.leaveEditing(listId).catch(() => {});
+		}
+
 		isEditMode = false;
 		localItems = {};
 		pendingNewItems = [];
@@ -321,8 +292,8 @@
 
 			// Exit edit mode on success
 			exitEditMode();
-		} catch (err) {
-			// Error already handled in store
+		} catch {
+			// Error already handled in store; stay in edit mode so nothing is lost
 		} finally {
 			isSaving = false;
 		}
@@ -361,7 +332,7 @@
 			itemToEdit = itemId;
 			// In edit mode, use local text if available, otherwise use original
 			const localState = localItems[itemId];
-			editText = isEditMode && localState?.newText !== undefined ? localState.newText : item.text;
+			editText = localState?.newText !== undefined ? localState.newText : item.text;
 			showEditDeleteItem = true;
 		}
 	}
@@ -369,59 +340,27 @@
 	async function handleUpdateItem(): Promise<void> {
 		if (!itemToEdit || !editText.trim()) return;
 
-		if (isEditMode) {
-			// In edit mode, store changes locally only if text actually changed
-			const originalItem = items.find((i) => i.id === itemToEdit);
-			if (!originalItem) return;
+		// Store the text change locally; it is committed on save
+		const originalItem = items.find((i) => i.id === itemToEdit);
+		if (!originalItem) return;
 
-			const current = localItems[itemToEdit] || {};
-			const newText = editText.trim();
+		const current = localItems[itemToEdit] || {};
+		const newText = editText.trim();
 
-			if (newText !== originalItem.text) {
-				// Text has changed, store it
-				localItems[itemToEdit] = {
-					...current,
-					newText: newText
-				};
-			} else {
-				// Text hasn't changed, remove newText if it exists
-				const { newText: _, ...rest } = current;
-				localItems[itemToEdit] = rest;
-				// If no other changes, remove the item entirely
-				if (Object.keys(rest).length === 0) {
-					delete localItems[itemToEdit];
-				}
-			}
-		} else {
-			// In view mode, update immediately
-			if (!listId) return;
-			try {
-				await itemsStore.updateItem({ id: itemToEdit, text: editText }, listId);
-			} catch (err) {
-				// Error already handled in store
-				return;
-			}
-		}
-
-		showEditDeleteItem = false;
-		itemToEdit = null;
-		editText = '';
-	}
-
-	async function handleDeleteItemConfirmed(): Promise<void> {
-		if (!itemToEdit) return;
-
-		if (isEditMode) {
-			// In edit mode, toggle deletion mark
-			const current = localItems[itemToEdit] || {};
+		if (newText !== originalItem.text) {
 			localItems[itemToEdit] = {
 				...current,
-				markedForDeletion: !current.markedForDeletion
+				newText: newText
 			};
 		} else {
-			// In view mode, delete immediately
-			if (!listId) return;
-			await itemsStore.deleteItem(itemToEdit, listId);
+			// Text hasn't changed, remove newText if it exists
+			const rest = { ...current };
+			delete rest.newText;
+			localItems[itemToEdit] = rest;
+			// If no other changes, remove the item entirely
+			if (Object.keys(rest).length === 0) {
+				delete localItems[itemToEdit];
+			}
 		}
 
 		showEditDeleteItem = false;
@@ -429,28 +368,29 @@
 		editText = '';
 	}
 
-	async function handleShareList(data: CreateInviteDto): Promise<void> {
-		await invitesStore.sendInvite(data);
-		showShareForm = false;
+	function handleDeleteItemConfirmed(): void {
+		if (!itemToEdit) return;
+
+		// Toggle the deletion mark; it is committed on save
+		const current = localItems[itemToEdit] || {};
+		localItems[itemToEdit] = {
+			...current,
+			markedForDeletion: !current.markedForDeletion
+		};
+
+		showEditDeleteItem = false;
+		itemToEdit = null;
+		editText = '';
 	}
 
-	async function handleDeleteList(): Promise<void> {
-		if (!listId) return;
-		await listsStore.deleteList(listId);
-		showDeleteListConfirm = false;
-		await goto('/');
+	async function handleListDeleted(): Promise<void> {
+		showSettings = false;
+		await goto(resolve('/'));
 	}
 
-	async function handleRevokeAccess(accessId: string): Promise<void> {
-		if (!listId) return;
-		await accessStore.revokeAccess(accessId, listId);
-	}
-
-	async function handleLeaveList(): Promise<void> {
-		if (!listId) return;
-		await accessStore.leaveList(listId);
-		showLeaveListConfirm = false;
-		await goto('/');
+	async function handleListLeft(): Promise<void> {
+		showSettings = false;
+		await goto(resolve('/'));
 	}
 
 	// Load list and items on mount
@@ -466,17 +406,33 @@
 		accessStore.fetchListAccess(listId).catch(() => {
 			// Error already handled
 		});
+		refreshEditors();
 	});
 
-	// Poll for list updates every 5 seconds
+	// Poll for list updates and editing presence
 	$effect(() => {
-		if (!listId || !list) return;
+		if (!browser || !listId) return;
 
 		const interval = setInterval(async () => {
-			await listsStore.refreshList(listId, list.updatedAt);
-		}, 1000);
+			const current = listsStore.getListById(listId);
+			if (current) {
+				await listsStore.refreshList(listId, current.updatedAt);
+			}
+			await refreshEditors();
+		}, 5000);
 
 		return () => clearInterval(interval);
+	});
+
+	// Leave edit mode presence when the page is closed/navigated away
+	$effect(() => {
+		const id = listId;
+		return () => {
+			stopHeartbeat();
+			if (id) {
+				presenceService.leaveEditing(id).catch(() => {});
+			}
+		};
 	});
 
 	// Maintain completed section position when items move between sections
@@ -485,7 +441,8 @@
 		if (!browser || !isEditMode || !completedSectionRef) return;
 
 		// Track item counts to detect when changes are happening
-		const _ = [uncompletedItems.length, pendingNewItems.length];
+		void uncompletedItems.length;
+		void pendingNewItems.length;
 
 		// Capture position before any DOM changes
 		lastKnownPosition = completedSectionRef.getBoundingClientRect().top;
@@ -496,7 +453,8 @@
 		if (!browser || !isEditMode || !completedSectionRef || lastKnownPosition === null) return;
 
 		// Track the same changes to run after DOM updates
-		const _ = [uncompletedItems.length, pendingNewItems.length];
+		void uncompletedItems.length;
+		void pendingNewItems.length;
 
 		// After DOM updates, check if position changed
 		requestAnimationFrame(() => {
@@ -521,8 +479,12 @@
 	</div>
 {:else}
 	<div class="page-container-scroll">
-		<div class="mb-8">
-			<div class="mb-4 flex items-center justify-between gap-4">
+		<!-- Sticky header: back, list name and actions stay visible while scrolling -->
+		<div
+			class="sticky top-16 z-30 -mx-4 mb-6 px-4 pt-2 pb-3"
+			style="background-color: var(--color-bg-primary); border-bottom: 1px solid var(--color-border);"
+		>
+			<div class="mb-2 flex items-center justify-between gap-4">
 				{#if isEditMode}
 					<div
 						aria-hidden="true"
@@ -534,7 +496,7 @@
 					</div>
 				{:else}
 					<a
-						href="/"
+						href={resolve('/')}
 						class="text-md inline-flex items-center gap-2 font-medium"
 						style="color: var(--color-accent);"
 					>
@@ -542,42 +504,36 @@
 						<span>{tSync($languageTag, 'pages.listDetail.back')}</span>
 					</a>
 				{/if}
+
 				{#if !isEditMode}
-					<div class="flex shrink-0 gap-4">
-						{#if isOwner}
-							<button
-								onclick={() => (showShareForm = true)}
-								class="flex items-center justify-center rounded border px-2 py-1 text-sm disabled:cursor-not-allowed disabled:opacity-50"
-								style="background-color: var(--color-accent-light); color: var(--color-accent); border-color: var(--color-accent);"
-								title={tSync($languageTag, 'pages.listDetail.shareList')}
-							>
-								<Plus size={24} />
-								<Users size={24} style="margin-left: -4px;" />
-							</button>
-							<button
-								onclick={() => (showDeleteListConfirm = true)}
-								class="flex items-center justify-center rounded border px-2 py-1 text-sm disabled:cursor-not-allowed disabled:opacity-50"
-								style="background-color: var(--color-danger); color: var(--color-error-light); border-color: var(--color-error-light);"
-								title={tSync($languageTag, 'pages.listDetail.deleteList')}
-							>
-								<Trash2 size={24} />
-							</button>
-						{:else}
-							<button
-								onclick={() => (showLeaveListConfirm = true)}
-								class="rounded border px-3 py-1 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50"
-								style="background-color: var(--color-danger); color: var(--color-error-light); border-color: var(--color-error-light);"
-								title={tSync($languageTag, 'pages.listDetail.leaveList')}
-							>
-								{tSync($languageTag, 'pages.listDetail.leave')}
-							</button>
-						{/if}
+					<div class="flex shrink-0 items-center gap-2">
+						<button
+							onclick={enterEditMode}
+							disabled={editingByOthers || itemsStore.isLoading}
+							class="btn btn-primary px-4 py-2"
+							style="width: auto;"
+							title={editingByOthers
+								? tSync($languageTag, 'pages.listDetail.editModeLocked')
+								: tSync($languageTag, 'buttons.edit')}
+						>
+							{tSync($languageTag, 'buttons.edit')}
+						</button>
+						<button
+							onclick={() => (showSettings = true)}
+							class="flex h-11 w-11 shrink-0 items-center justify-center rounded border"
+							style="background-color: var(--color-accent-light); color: var(--color-accent); border-color: var(--color-accent);"
+							aria-label={tSync($languageTag, 'pages.listDetail.listSettings')}
+							title={tSync($languageTag, 'pages.listDetail.listSettings')}
+						>
+							<Settings size={22} />
+						</button>
 					</div>
 				{:else}
-					<div class="flex shrink-0 gap-6">
+					<div class="flex shrink-0 items-center gap-2">
 						<button
 							onclick={handleCancelChanges}
-							class="btn btn-secondary min-h-12 px-4 py-3 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
+							class="btn btn-secondary px-3 py-2 text-sm"
+							style="width: auto;"
 							disabled={isSaving}
 						>
 							{tSync($languageTag, 'modals.cancel')}
@@ -585,383 +541,128 @@
 						<button
 							onclick={handleSaveChanges}
 							disabled={(changedItems.length === 0 && pendingNewItems.length === 0) || isSaving}
-							class="text-md min-h-12 rounded px-4 py-3 font-medium whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50"
-							style="background-color: var(--color-accent); color: var(--color-text-primary);"
+							class="btn px-3 py-2 text-sm font-medium whitespace-nowrap"
+							style="width: auto; background-color: var(--color-accent); color: var(--color-accent-contrast); border-color: var(--color-accent);"
 						>
 							{isSaving
 								? tSync($languageTag, 'pages.listDetail.saving')
 								: `${tSync($languageTag, 'pages.listDetail.save')} (${changedItems.length + pendingNewItems.length})`}
+						</button>
+						<button
+							onclick={() => (showItemForm = true)}
+							disabled={itemsStore.isLoading}
+							class="flex h-11 w-11 shrink-0 items-center justify-center rounded border disabled:cursor-not-allowed disabled:opacity-50"
+							style="background-color: var(--color-accent-light); color: var(--color-accent); border-color: var(--color-accent);"
+							aria-label={tSync($languageTag, 'modals.addItem')}
+							title={tSync($languageTag, 'modals.addItem')}
+						>
+							<Plus size={24} />
 						</button>
 					</div>
 				{/if}
 			</div>
 
 			<div class="flex items-center justify-between gap-4">
-				<h1 class="text-3xl font-bold">{list.name}</h1>
-				{#if !isEditMode}
-					<button
-						onclick={enterEditMode}
-						class="flex items-center justify-center rounded border px-4 py-3 text-xl font-medium disabled:cursor-not-allowed disabled:opacity-50"
-						style="background-color: var(--color-accent-light); color: var(--color-accent); border-color: var(--color-accent); min-width: 120px; min-height: 48px;"
-						title="Enter edit mode"
-					>
-						{tSync($languageTag, 'buttons.edit')}
-					</button>
-				{/if}
+				<h1 class="truncate text-2xl font-bold">{list.name}</h1>
 			</div>
+
+			{#if editingByOthers}
+				<p class="mt-1 text-xs" style="color: var(--color-accent);">{editingBanner}</p>
+			{/if}
 		</div>
 
-		{#if showLeaveListConfirm}
-			<!-- Modal Overlay -->
-			<div
-				style="background-color: var(--color-overlay-dark);"
-				class="fixed inset-0 z-40"
-				role="button"
-				tabindex="0"
-				onclick={() => (showLeaveListConfirm = false)}
-				onkeydown={(e) => {
-					if (e.key === 'Escape') showLeaveListConfirm = false;
-				}}
-				aria-label="Close modal"
-			></div>
-
-			<!-- Modal Content - positioned to avoid keyboard -->
-			<div
-				class="pointer-events-none fixed right-0 left-0 z-50 flex justify-center px-4"
-				style="top: {leaveModalTopPercent}%"
-			>
-				<div
-					class="pointer-events-auto max-w-xs rounded-lg border p-4"
-					style="background-color: var(--color-bg-secondary); border-color: var(--color-border);"
-				>
-					<p class="mb-2 font-semibold" style="color: var(--color-text-primary);">
-						{tSync($languageTag, 'pages.listDetail.leaveConfirmTitle')} "{list.name}"?
-					</p>
-					<p class="mb-4 text-sm" style="color: var(--color-text-secondary);">
-						{tSync($languageTag, 'pages.listDetail.leaveConfirmMessage')}
-					</p>
-					<div class="flex gap-2">
-						<button
-							onclick={() => (showLeaveListConfirm = false)}
-							class="btn btn-secondary flex-1 py-2 text-sm"
-						>
-							{tSync($languageTag, 'modals.cancel')}
-						</button>
-						<button
-							onclick={() => handleLeaveList()}
-							disabled={accessStore.isLoading}
-							class="btn flex-1 py-2 text-sm"
-							style="background-color: var(--color-danger); color: var(--color-text-primary);"
-						>
-							{tSync($languageTag, 'pages.listDetail.leave')}
-						</button>
-					</div>
-				</div>
-			</div>
-		{/if}
-
-		{#if showAccessModal && isOwner}
-			<!-- Modal Overlay -->
-			<div
-				style="background-color: var(--color-overlay-dark);"
-				class="fixed inset-0 z-40"
-				role="button"
-				tabindex="0"
-				onclick={() => (showAccessModal = false)}
-				onkeydown={(e) => {
-					if (e.key === 'Escape') showAccessModal = false;
-				}}
-				aria-label="Close modal"
-			></div>
-
-			<!-- Modal Content - positioned to avoid keyboard -->
-			<div
-				class="pointer-events-none fixed right-0 left-0 z-50 flex justify-center px-4"
-				style="top: {accessModalTopPercent}%"
-			>
-				<div
-					class="pointer-events-auto max-h-[60vh] w-full overflow-y-auto rounded-lg border p-4"
-					style="background-color: var(--color-bg-secondary); border-color: var(--color-border);"
-				>
-					<p class="mb-4 font-semibold" style="color: var(--color-text-primary);">
-						{tSync($languageTag, 'pages.listDetail.sharedWith_text')} ({access.length})
-					</p>
-
-					{#if access.length === 0}
-						<p class="text-sm" style="color: var(--color-text-secondary);">
-							{tSync($languageTag, 'pages.listDetail.notSharedYet')}
-						</p>
-					{:else}
-						<div class="space-y-2">
-							{#each access as item (item.id)}
-								<AccessRow
-									access={item}
-									isLoading={accessStore.isLoading}
-									onRevoke={handleRevokeAccess}
-								/>
-							{/each}
-						</div>
-					{/if}
-
-					<button
-						onclick={() => (showAccessModal = false)}
-						class="btn btn-secondary mt-4 w-full py-2 text-sm"
-					>
-						{tSync($languageTag, 'pages.listDetail.close')}
-					</button>
-				</div>
-			</div>
-		{/if}
-
-		{#if showDeleteListConfirm}
-			<!-- Modal Overlay -->
-			<div
-				style="background-color: var(--color-overlay-dark);"
-				class="fixed inset-0 z-40"
-				role="button"
-				tabindex="0"
-				onclick={() => (showDeleteListConfirm = false)}
-				onkeydown={(e) => {
-					if (e.key === 'Escape') showDeleteListConfirm = false;
-				}}
-				aria-label="Close modal"
-			></div>
-
-			<!-- Modal Content - positioned to avoid keyboard -->
-			<div
-				class="pointer-events-none fixed right-0 left-0 z-50 flex justify-center px-4"
-				style="top: {deleteModalTopPercent}%"
-			>
-				<div
-					class="pointer-events-auto max-w-xs rounded-lg border p-4"
-					style="background-color: var(--color-bg-secondary); border-color: var(--color-border);"
-				>
-					<p class="mb-2 font-semibold" style="color: var(--color-text-primary);">
-						{tSync($languageTag, 'pages.listDetail.deleteConfirmTitle')} "{list.name}"?
-					</p>
-					<p class="mb-4 text-sm" style="color: var(--color-text-secondary);">
-						{tSync($languageTag, 'pages.listDetail.deleteConfirmMessage')}
-					</p>
-					<div class="flex gap-2">
-						<button
-							onclick={() => (showDeleteListConfirm = false)}
-							class="btn btn-secondary flex-1 py-2 text-sm"
-						>
-							{tSync($languageTag, 'modals.cancel')}
-						</button>
-						<button
-							onclick={() => handleDeleteList()}
-							disabled={listsStore.isLoading}
-							class="btn flex-1 py-2 text-sm"
-							style="background-color: var(--color-danger); color: var(--color-text-primary);"
-						>
-							{tSync($languageTag, 'modals.delete')}
-						</button>
-					</div>
-				</div>
-			</div>
-		{/if}
-
-		{#if showEditDeleteItem && itemToEdit}
-			<!-- Modal Overlay -->
-			<div
-				style="background-color: var(--color-overlay-dark);"
-				class="fixed inset-0 z-40"
-				role="button"
-				tabindex="0"
-				onclick={() => (showEditDeleteItem = false)}
-				onkeydown={(e) => {
-					if (e.key === 'Escape') showEditDeleteItem = false;
-				}}
-				aria-label="Close modal"
-			></div>
-
-			<!-- Modal Content - positioned to avoid keyboard -->
-			<div
-				class="pointer-events-none fixed right-0 left-0 z-50 flex justify-center px-4"
-				style="top: {editItemModalTopPercent}%"
-			>
-				<div
-					class="pointer-events-auto max-w-xs rounded-lg border p-4"
-					style="background-color: var(--color-bg-secondary); border-color: var(--color-border);"
-				>
-					<p class="mb-4 font-semibold" style="color: var(--color-text-primary);">
-						{tSync($languageTag, 'pages.listDetail.editItem')}
-					</p>
-
-					<div class="form-group mb-4">
-						<input
-							type="text"
-							bind:value={editText}
-							maxlength="40"
-							class="form-input"
-							placeholder={tSync($languageTag, 'pages.listDetail.itemText')}
-							disabled={itemsStore.isLoading}
-						/>
-						<p class="form-hint">
-							{editText.length}/40 {tSync($languageTag, 'pages.listDetail.characterCount')}
-						</p>
-					</div>
-
-					<div class="flex gap-2">
-						<button
-							onclick={() => (showEditDeleteItem = false)}
-							class="btn btn-secondary flex-1 py-2 text-sm"
-							disabled={itemsStore.isLoading || (isEditMode && isSaving)}
-						>
-							{tSync($languageTag, 'modals.cancel')}
-						</button>
-						<button
-							onclick={() => handleUpdateItem()}
-							disabled={itemsStore.isLoading || (isEditMode && isSaving)}
-							class="btn flex-1 py-2 text-sm"
-							style="background-color: var(--color-accent); color: var(--color-text-primary);"
-						>
-							{tSync($languageTag, 'pages.listDetail.save')}
-						</button>
-						<button
-							onclick={() => handleDeleteItemConfirmed()}
-							disabled={itemsStore.isLoading || (isEditMode && isSaving)}
-							class="btn flex-1 py-2 text-sm"
-							style="background-color: {isEditMode && localItems[itemToEdit]?.markedForDeletion
-								? 'var(--color-accent)'
-								: 'var(--color-danger)'}; color: var(--color-text-primary);"
-						>
-							{#if isEditMode}
-								{localItems[itemToEdit]?.markedForDeletion
-									? tSync($languageTag, 'pages.listDetail.unmarkDelete')
-									: tSync($languageTag, 'pages.listDetail.markDelete')}
-							{:else}
-								{tSync($languageTag, 'pages.listDetail.deleteItem')}
-							{/if}
-						</button>
-					</div>
-				</div>
-			</div>
-		{/if}
-
-		{#if itemsStore.error || listsStore.error || accessStore.error || invitesStore.error}
+		{#if itemsStore.error || listsStore.error || accessStore.error}
 			<div class="alert mb-8">
-				<p>{itemsStore.error || listsStore.error || accessStore.error || invitesStore.error}</p>
+				<p>{itemsStore.error || listsStore.error || accessStore.error}</p>
 			</div>
 		{/if}
 
-		<ShareFormModal
-			bind:show={showShareForm}
-			{listId}
+		<ListSettingsModal
+			bind:show={showSettings}
+			{list}
 			{access}
-			isLoading={invitesStore.isLoading || accessStore.isLoading}
-			onSubmit={handleShareList}
-			onRevoke={handleRevokeAccess}
+			{isOwner}
+			ondeleted={handleListDeleted}
+			onleft={handleListLeft}
 		/>
 
 		<ItemFormModal bind:show={showItemForm} {listId} onAdd={handleAddItemInEditMode} />
+
+		<Modal
+			bind:show={showEditDeleteItem}
+			height={320}
+			maxWidth="max-w-xs"
+			onclose={() => {
+				itemToEdit = null;
+				editText = '';
+			}}
+		>
+			<p class="mb-4 font-semibold" style="color: var(--color-text-primary);">
+				{tSync($languageTag, 'pages.listDetail.editItem')}
+			</p>
+
+			<div class="form-group mb-4">
+				<input
+					type="text"
+					bind:value={editText}
+					maxlength="100"
+					class="form-input"
+					placeholder={tSync($languageTag, 'pages.listDetail.itemText')}
+					disabled={itemsStore.isLoading}
+				/>
+				<p class="form-hint">
+					{editText.length}/100 {tSync($languageTag, 'pages.listDetail.characterCount')}
+				</p>
+			</div>
+
+			<div class="flex gap-2">
+				<button
+					onclick={() => (showEditDeleteItem = false)}
+					class="btn btn-secondary flex-1 py-2 text-sm"
+					disabled={itemsStore.isLoading || isSaving}
+				>
+					{tSync($languageTag, 'modals.cancel')}
+				</button>
+				<button
+					onclick={() => handleUpdateItem()}
+					disabled={itemsStore.isLoading || isSaving}
+					class="btn flex-1 py-2 text-sm"
+					style="background-color: var(--color-accent); color: var(--color-accent-contrast);"
+				>
+					{tSync($languageTag, 'pages.listDetail.save')}
+				</button>
+				<button
+					onclick={() => handleDeleteItemConfirmed()}
+					disabled={itemsStore.isLoading || isSaving}
+					class="btn flex-1 py-2 text-sm"
+					style="background-color: {itemToEdit && localItems[itemToEdit]?.markedForDeletion
+						? 'var(--color-accent)'
+						: 'var(--color-danger)'}; color: {itemToEdit &&
+					localItems[itemToEdit]?.markedForDeletion
+						? 'var(--color-accent-contrast)'
+						: 'var(--color-danger-contrast)'};"
+				>
+					{itemToEdit && localItems[itemToEdit]?.markedForDeletion
+						? tSync($languageTag, 'pages.listDetail.unmarkDelete')
+						: tSync($languageTag, 'pages.listDetail.markDelete')}
+				</button>
+			</div>
+		</Modal>
 
 		<div class="space-y-8">
 			{#if uncompletedItems.length > 0 || (isEditMode && pendingNewItems.length > 0)}
 				<div bind:this={uncompletedSectionRef} class="min-h-50 space-y-0">
 					{#each uncompletedItems as item, index (item.id)}
 						{#if isEditMode}
-							<div
-								role="button"
-								tabindex="0"
-								class="flex min-h-14 cursor-pointer items-center gap-3 border-b px-3 py-2"
-								style="border-color: var(--color-border); background-color: {(item as any)
-									.localMarkedForDeletion
-									? 'var(--color-danger-light)'
-									: (item as any).localNewText !== undefined
-										? 'var(--color-warning-light)'
-										: (item as any).localIsCompleted !== item.isCompleted
-											? 'var(--color-accent-light)'
-											: 'transparent'};"
-								onclick={() => handleItemClick(item.id)}
-								onmousedown={(e) => handleLongPressStart(item.id, e)}
-								onmousemove={(e) => handleLongPressMove(e)}
-								onmouseup={() => handleLongPressEnd()}
-								onmouseleave={() => handleLongPressEnd()}
-								ontouchstart={(e) => handleLongPressStart(item.id, e)}
-								ontouchmove={(e) => handleLongPressMove(e)}
-								ontouchend={() => handleLongPressEnd()}
-								ontouchcancel={() => handleLongPressEnd()}
-								onkeydown={(e) => {
-									if (e.key === 'Enter' || e.key === ' ') {
-										e.preventDefault();
-										handleToggleInEditMode(item.id);
-									}
-								}}
-							>
-								<div class="flex-1">
-									{#if (item as any).localNewText !== undefined}
-										<!-- Show old and new text when edited -->
-										<div class="text-lg">
-											<div class="line-through opacity-60" style="color: var(--color-text-muted);">
-												{item.text}
-											</div>
-											<div
-												style="color: {(item as any).localMarkedForDeletion
-													? 'var(--color-error)'
-													: (item as any).localIsCompleted
-														? 'var(--color-text-muted)'
-														: 'var(--color-text-primary)'}; text-decoration: {(item as any)
-													.localIsCompleted
-													? 'line-through'
-													: 'none'};"
-											>
-												{(item as any).localNewText}
-											</div>
-										</div>
-									{:else}
-										<!-- Show current text -->
-										<span
-											class="text-lg"
-											style="color: {(item as any).localMarkedForDeletion
-												? 'var(--color-error)'
-												: (item as any).localIsCompleted
-													? 'var(--color-text-muted)'
-													: 'var(--color-text-primary)'}; text-decoration: {(item as any)
-												.localMarkedForDeletion || (item as any).localIsCompleted
-												? 'line-through'
-												: 'none'};"
-										>
-											{item.text}
-										</span>
-									{/if}
-								</div>
-								<button
-									type="button"
-									onclick={(e) => {
-										e.stopPropagation();
-										handleToggleInEditMode(item.id);
-									}}
-									class="flex h-8 w-8 shrink-0 items-center justify-center rounded border-2"
-									style="border-color: var(--color-accent); background-color: {(item as any)
-										.localIsCompleted
-										? 'var(--color-accent)'
-										: 'transparent'};"
-									disabled={(item as any).localMarkedForDeletion}
-								>
-									{#if (item as any).localIsCompleted}
-										<svg
-											class="h-5 w-5"
-											fill="none"
-											stroke="currentColor"
-											viewBox="0 0 24 24"
-											style="color: var(--color-text-primary);"
-										>
-											<path
-												stroke-linecap="round"
-												stroke-linejoin="round"
-												stroke-width="2"
-												d="M5 13l4 4L19 7"
-											/>
-										</svg>
-									{/if}
-								</button>
-							</div>
+							<EditableItemRow
+								{item}
+								section="uncompleted"
+								ontoggle={handleToggleInEditMode}
+								onlongpress={handleLongPressItem}
+							/>
 						{:else}
 							<ItemRow
 								{item}
-								isLoading={itemsStore.isLoading}
 								isLast={index === uncompletedItems.length - 1 && pendingNewItems.length === 0}
 							/>
 						{/if}
@@ -995,114 +696,18 @@
 				<div
 					bind:this={completedSectionRef}
 					class="space-y-0"
-					style="margin-top: 2rem; padding-top: 2rem; border-top: 2px solid var(--color-text-primary);"
+					style="margin-top: 2rem; padding-top: 2rem; border-top: 1px solid var(--color-border);"
 				>
 					{#each completedItems as item, index (item.id)}
 						{#if isEditMode}
-							<div
-								role="button"
-								tabindex="0"
-								class="flex min-h-14 cursor-pointer items-center gap-3 border-b px-3 py-2"
-								style="border-color: var(--color-border); background-color: {(item as any)
-									.localMarkedForDeletion
-									? 'var(--color-danger-light)'
-									: (item as any).localNewText !== undefined
-										? 'var(--color-warning-light)'
-										: 'transparent'};"
-								onclick={() => handleItemClick(item.id)}
-								onmousedown={(e) => handleLongPressStart(item.id, e)}
-								onmousemove={(e) => handleLongPressMove(e)}
-								onmouseup={() => handleLongPressEnd()}
-								onmouseleave={() => handleLongPressEnd()}
-								ontouchstart={(e) => handleLongPressStart(item.id, e)}
-								ontouchmove={(e) => handleLongPressMove(e)}
-								ontouchend={() => handleLongPressEnd()}
-								ontouchcancel={() => handleLongPressEnd()}
-								onkeydown={(e) => {
-									if (e.key === 'Enter' || e.key === ' ') {
-										e.preventDefault();
-										handleToggleInEditMode(item.id);
-									}
-								}}
-							>
-								<div class="flex-1">
-									{#if (item as any).localNewText !== undefined}
-										<!-- Show old and new text when edited -->
-										<div class="text-lg">
-											<div class="line-through opacity-60" style="color: var(--color-text-muted);">
-												{item.text}
-											</div>
-											<div
-												style="color: {(item as any).localMarkedForDeletion
-													? 'var(--color-error)'
-													: (item as any).localIsCompleted === false
-														? 'var(--color-text-primary)'
-														: (item as any).localIsCompleted
-															? 'var(--color-text-muted)'
-															: 'var(--color-text-primary)'}; text-decoration: {(item as any)
-													.localIsCompleted
-													? 'line-through'
-													: 'none'};"
-											>
-												{(item as any).localNewText}
-											</div>
-										</div>
-									{:else}
-										<!-- Show current text -->
-										<span
-											class="text-lg"
-											style="color: {(item as any).localMarkedForDeletion
-												? 'var(--color-error)'
-												: (item as any).localIsCompleted === false
-													? 'var(--color-text-primary)'
-													: (item as any).localIsCompleted
-														? 'var(--color-text-muted)'
-														: 'var(--color-text-primary)'}; text-decoration: {(item as any)
-												.localMarkedForDeletion || (item as any).localIsCompleted
-												? 'line-through'
-												: 'none'};"
-										>
-											{item.text}
-										</span>
-									{/if}
-								</div>
-								<button
-									type="button"
-									onclick={(e) => {
-										e.stopPropagation();
-										handleToggleInEditMode(item.id);
-									}}
-									class="flex h-8 w-8 shrink-0 items-center justify-center rounded border-2"
-									style="border-color: var(--color-accent); background-color: {(item as any)
-										.localIsCompleted
-										? 'var(--color-accent)'
-										: 'transparent'};"
-									disabled={(item as any).localMarkedForDeletion}
-								>
-									{#if (item as any).localIsCompleted}
-										<svg
-											class="h-5 w-5"
-											fill="none"
-											stroke="currentColor"
-											viewBox="0 0 24 24"
-											style="color: var(--color-text-primary);"
-										>
-											<path
-												stroke-linecap="round"
-												stroke-linejoin="round"
-												stroke-width="2"
-												d="M5 13l4 4L19 7"
-											/>
-										</svg>
-									{/if}
-								</button>
-							</div>
-						{:else}
-							<ItemRow
+							<EditableItemRow
 								{item}
-								isLoading={itemsStore.isLoading}
-								isLast={index === completedItems.length - 1}
+								section="completed"
+								ontoggle={handleToggleInEditMode}
+								onlongpress={handleLongPressItem}
 							/>
+						{:else}
+							<ItemRow {item} isLast={index === completedItems.length - 1} />
 						{/if}
 					{/each}
 				</div>
@@ -1119,18 +724,5 @@
 				</div>
 			{/if}
 		</div>
-
-		<!-- Floating Add Button (edit mode only) -->
-		{#if isEditMode}
-			<button
-				onclick={() => (showItemForm = true)}
-				class="fixed right-4 bottom-8 z-40 flex h-14 w-14 items-center justify-center rounded-lg border disabled:cursor-not-allowed disabled:opacity-50"
-				style="background-color: var(--color-accent-light); color: var(--color-accent); border-color: var(--color-accent);"
-				title="Add item"
-				disabled={itemsStore.isLoading}
-			>
-				<Plus size={36} />
-			</button>
-		{/if}
 	</div>
 {/if}

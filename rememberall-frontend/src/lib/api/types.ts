@@ -8,20 +8,20 @@
 // ============================================================================
 
 export interface UserDto {
-  id: string;
-  name: string;
-  email: string;
+	id: string;
+	name: string;
+	email: string;
 }
 
 export interface CreateUserDto {
-  name: string;
-  email: string;
-  password: string;
+	name: string;
+	email: string;
+	password: string;
 }
 
 export interface LoginDto {
-  email: string;
-  password: string;
+	email: string;
+	password: string;
 }
 
 // ============================================================================
@@ -29,22 +29,20 @@ export interface LoginDto {
 // ============================================================================
 
 export interface TodoListDto {
-  id: string;
-  ownerId: string;
-  name: string;
-  updatedAt: string;
-  items: TodoItemDto[];
-  accessors?: ListAccessDto[];
-  invites?: InviteDto[];
+	id: string;
+	ownerId: string;
+	name: string;
+	updatedAt: string;
+	items: TodoItemDto[];
 }
 
 export interface CreateTodoListDto {
-  name: string;
+	name: string;
 }
 
 export interface UpdateTodoListDto {
-  id: string;
-  name: string;
+	id: string;
+	name: string;
 }
 
 // ============================================================================
@@ -52,47 +50,54 @@ export interface UpdateTodoListDto {
 // ============================================================================
 
 export interface TodoItemDto {
-  id: string;
-  text: string;
-  isCompleted: boolean;
-  completionCount: number;
-  updatedAt: string;
+	id: string;
+	text: string;
+	isCompleted: boolean;
+	completionCount: number;
+	updatedAt: string;
+}
+
+/** A todo item with unsaved local edits applied (edit mode) */
+export interface DisplayTodoItem extends TodoItemDto {
+	localIsCompleted?: boolean;
+	localNewText?: string;
+	localMarkedForDeletion?: boolean;
 }
 
 export interface CreateTodoItemDto {
-  todoListId: string;
-  text: string;
+	todoListId: string;
+	text: string;
 }
 
 export interface UpdateTodoItemDto {
-  id: string;
-  text: string;
+	id: string;
+	text: string;
 }
 
 export interface CreateBatchTodoItemDto {
-  text: string;
+	text: string;
 }
 
 export interface UpdateBatchTodoItemDto {
-  id: string;
-  text: string;
+	id: string;
+	text: string;
 }
 
 export interface BatchUpdateTodoItemsDto {
-  todoListId: string;
-  creates?: CreateBatchTodoItemDto[];
-  updates?: UpdateBatchTodoItemDto[];
-  completes?: string[];
-  incompletes?: string[];
-  deletes?: string[];
+	todoListId: string;
+	creates?: CreateBatchTodoItemDto[];
+	updates?: UpdateBatchTodoItemDto[];
+	completes?: string[];
+	incompletes?: string[];
+	deletes?: string[];
 }
 
 export interface BatchUpdateTodoItemsResultDto {
-  created: TodoItemDto[];
-  updated: TodoItemDto[];
-  completed: TodoItemDto[];
-  incompleted: TodoItemDto[];
-  deleted: string[];
+	created: TodoItemDto[];
+	updated: TodoItemDto[];
+	completed: TodoItemDto[];
+	incompleted: TodoItemDto[];
+	deleted: string[];
 }
 
 // ============================================================================
@@ -100,13 +105,13 @@ export interface BatchUpdateTodoItemsResultDto {
 // ============================================================================
 
 export interface ListAccessDto {
-  id: string;
-  userId: string;
-  userName: string;
-  userEmail: string;
-  listId: string;
-  listName: string;
-  createdAt: string;
+	id: string;
+	userId: string;
+	userName: string;
+	userEmail: string;
+	listId: string;
+	listName: string;
+	createdAt: string;
 }
 
 // ============================================================================
@@ -114,16 +119,21 @@ export interface ListAccessDto {
 // ============================================================================
 
 export interface InviteDto {
-  id: string;
-  inviteSenderId: string;
-  inviteSenderName: string;
-  inviteRecieverId: string;
-  inviteRecieverName: string;
-  listId: string;
-  listName: string;
+	id: string;
+	inviteSenderId: string;
+	inviteSenderName: string;
+	inviteRecieverId: string;
+	inviteRecieverName: string;
+	listId: string;
+	listName: string;
 }
 
 export interface CreateInviteDto {
-  inviteRecieverEmail: string;
-  listId: string;
+	inviteRecieverEmail: string;
+	listId: string;
+}
+
+export interface EditingUserDto {
+	userId: string;
+	userName: string;
 }
