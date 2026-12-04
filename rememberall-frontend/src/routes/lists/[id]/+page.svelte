@@ -473,11 +473,11 @@
 		</div>
 	</div>
 {:else}
-	<div class="page-container-scroll">
+	<div class="page-container-scroll" style="padding-top: 0;">
 		<!-- Sticky header: back, list name and actions stay visible while scrolling -->
 		<div
-			class="sticky top-16 z-30 -mx-4 mb-6 px-4 pt-2 pb-3"
-			style="background-color: var(--color-bg-primary); border-bottom: 1px solid var(--color-border); box-shadow: var(--shadow-header);"
+			class="sticky top-16 z-30 -mx-4 mb-6 px-4 pt-3 pb-3"
+			style="background-color: var(--color-bg-secondary); border-bottom: 1px solid var(--color-border); box-shadow: var(--shadow-header);"
 		>
 			<div class="mb-2 flex items-center justify-between gap-4">
 				{#if isEditMode}
@@ -579,6 +579,13 @@
 					aria-hidden="true"
 				></div>
 			{/if}
+
+			<!-- Scrim: fades content scrolling under the header (shadow alone is invisible on dark) -->
+			<div
+				class="pointer-events-none absolute right-0 -bottom-5 left-0 h-5"
+				style="background: linear-gradient(to bottom, var(--color-bg-secondary), transparent);"
+				aria-hidden="true"
+			></div>
 		</div>
 
 		{#if itemsStore.error || listsStore.error || accessStore.error}
