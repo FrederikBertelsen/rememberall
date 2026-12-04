@@ -396,11 +396,11 @@ async function main() {
 		await capture(
 			viewer.page,
 			'08-presence-dark',
-			'Editing locked — thin strip + locked button',
-			'Frederik is editing; Anne sees a locked Edit button naming him and a thin accent strip under the header.',
+			'Editing locked — teal header border + locked button',
+			'Frederik is editing; Anne sees a locked Edit button naming him, and the header border turns teal for the duration.',
 			[
 				'The Edit slot reads "Frederik is editing" with a line-style lock icon (lucide, no emoji)',
-				'A 3px teal strip stays under the sticky header while scrolling'
+				'The header divider itself turns teal — no extra element, no layout shift'
 			]
 		);
 
