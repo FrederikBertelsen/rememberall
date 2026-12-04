@@ -91,7 +91,7 @@
 										onclick={() => handleAcceptInvite(invite.id)}
 										disabled={invitesStore.isLoading}
 										class="rounded px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
-										style="background-color: var(--color-accent); color: var(--color-text-primary);"
+										style="background-color: var(--color-accent); color: var(--color-accent-contrast);"
 									>
 										{tSync(lang, 'buttons.accept')}
 									</button>

@@ -16,7 +16,7 @@ public class EditingPresenceService(
     {
         await EnsureListAccessAsync(listId);
         presenceStore.Heartbeat(listId, currentUserService.GetUserId(), DateTime.UtcNow);
-        return await GetActiveEditorsAsync(listId);
+        return await GetEditorsCore(listId);
     }
 
     public async Task LeaveEditingAsync(Guid listId)
@@ -28,7 +28,11 @@ public class EditingPresenceService(
     public async Task<ICollection<EditingUserDto>> GetActiveEditorsAsync(Guid listId)
     {
         await EnsureListAccessAsync(listId);
+        return await GetEditorsCore(listId);
+    }
 
+    private async Task<ICollection<EditingUserDto>> GetEditorsCore(Guid listId)
+    {
         var editors = new List<EditingUserDto>();
         foreach (var userId in presenceStore.GetActiveEditorIds(listId, DateTime.UtcNow))
         {

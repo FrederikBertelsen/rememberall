@@ -93,14 +93,6 @@ class AccessStore {
 			this.isLoading = false;
 		}
 	}
-
-	/**
-	 * Sync access for a list - used for refresh polling
-	 * Silently updates access without setting loading state
-	 */
-	syncAccessForList(listId: string, access: ListAccessDto[]): void {
-		this.accessByList[listId] = access;
-	}
 }
 
 // Export singleton instance

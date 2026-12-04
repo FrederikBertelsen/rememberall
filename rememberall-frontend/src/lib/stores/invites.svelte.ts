@@ -133,15 +133,6 @@ class InvitesStore {
 			this.isLoading = false;
 		}
 	}
-
-	/**
-	 * Sync invites for a list - used for refresh polling
-	 * Silently updates invites without setting loading state
-	 */
-	syncInvitesForList(listId: string, invites: InviteDto[]): void {
-		// Filter to only invites for this list and merge with existing
-		this.sentInvites = [...this.sentInvites.filter((i) => i.listId !== listId), ...invites];
-	}
 }
 
 // Export singleton instance

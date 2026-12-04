@@ -11,6 +11,9 @@ import {
 
 const iPhone = devices['iPhone 13'];
 
+// Tracing multiple browser contexts races with artifact cleanup on context.close()
+test.use({ trace: 'off' });
+
 async function newMobilePage(
 	browser: Browser
 ): Promise<{ context: Awaited<ReturnType<Browser['newContext']>>; page: Page }> {
@@ -46,7 +49,7 @@ async function setupPresencePair(browser: Browser) {
 	return { owner, viewer };
 }
 
-test('banner + soft lock while someone edits, cleared on cancel', async ({ browser }) => {
+test('banner + soft lock while someone edits, cleared on save', async ({ browser }) => {
 	const { owner, viewer } = await setupPresencePair(browser);
 
 	await owner.page.getByRole('button', { name: 'Edit' }).click();
@@ -56,8 +59,12 @@ test('banner + soft lock while someone edits, cleared on cancel', async ({ brows
 	});
 	await expect(viewer.page.getByRole('button', { name: 'Edit' })).toBeDisabled();
 
-	// Owner cancels edit mode; the viewer's banner clears and Edit frees up
-	await owner.page.getByRole('button', { name: 'Cancel' }).click();
+	// Owner makes a change and saves; the viewer's banner clears and Edit frees up
+	await owner.page.getByRole('button', { name: 'Add Item' }).click();
+	await owner.page.getByPlaceholder('Add a new item...').fill('presence test item');
+	await owner.page.getByRole('button', { name: 'Add', exact: true }).click();
+	await owner.page.getByRole('button', { name: 'Done' }).click();
+	await owner.page.getByRole('button', { name: /^Save \(/ }).click();
 
 	await expect(viewer.page.getByText('Editor Alice is editing this list')).toHaveCount(0, {
 		timeout: 15000

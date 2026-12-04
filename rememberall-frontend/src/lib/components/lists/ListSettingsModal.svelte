@@ -142,7 +142,7 @@
 					type="text"
 					value={renameValue}
 					oninput={(e) => (renameDraft = e.currentTarget.value)}
-					maxlength="100"
+					maxlength="40"
 					class="form-input"
 					disabled={isRenaming}
 				/>

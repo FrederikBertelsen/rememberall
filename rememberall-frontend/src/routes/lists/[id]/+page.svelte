@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
 	import { page } from '$app/stores';
+	import { env } from '$env/dynamic/public';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { ArrowLeft, Plus, Settings, Trash2 } from 'lucide-svelte';
@@ -144,6 +145,10 @@
 
 	let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
 
+	// Heartbeat cadence; must stay below the server's Presence__TimeoutSeconds.
+	// Configurable so e2e can run with a short presence timeout.
+	const HEARTBEAT_INTERVAL_MS = Number(env.PUBLIC_PRESENCE_HEARTBEAT_MS) || 30000;
+
 	function stopHeartbeat(): void {
 		if (heartbeatTimer) {
 			clearInterval(heartbeatTimer);
@@ -159,7 +164,7 @@
 			} catch {
 				// Keep the last known state; the next tick retries
 			}
-		}, 30000);
+		}, HEARTBEAT_INTERVAL_MS);
 	}
 
 	async function refreshEditors(): Promise<void> {

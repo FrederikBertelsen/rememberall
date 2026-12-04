@@ -41,7 +41,11 @@ export default defineConfig({
 			command: 'npm run dev -- --port 5173 --strictPort',
 			url: 'http://localhost:5173',
 			reuseExistingServer: true,
-			timeout: 60_000
+			timeout: 60_000,
+			env: {
+				// Keep heartbeats below the short presence timeout used in tests
+				PUBLIC_PRESENCE_HEARTBEAT_MS: '3000'
+			}
 		}
 	]
 });

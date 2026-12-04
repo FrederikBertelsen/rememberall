@@ -156,7 +156,7 @@
 					onclick={() => handleLogout()}
 					disabled={authStore.isLoading}
 					class="flex-1 rounded px-3 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
-					style="background-color: var(--color-danger); color: var(--color-text-primary);"
+					style="background-color: var(--color-danger); color: var(--color-danger-contrast);"
 				>
 					{authStore.isLoading
 						? tSync(lang, 'common.loggingOut')

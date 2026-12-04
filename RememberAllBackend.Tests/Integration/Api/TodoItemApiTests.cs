@@ -524,4 +524,94 @@ public class TodoItemApiTests(IndividualDatabaseFixture fixture) : BaseIntegrati
     }
 
     #endregion
+
+    #region Item text length boundary tests
+
+    [Fact]
+    public async Task CreateTodoItem_WithTextAtMaxLength_ReturnsOk()
+    {
+        // Arrange
+        var (user, userClient) = await AuthenticationHelper.CreateRegisterAndLoginAsync(Fixture, "Alice", "alice@example.com", "SecurePass123!@#");
+
+        var listResponse = await userClient.PostAsJsonAsync("/api/lists", TestData.CreateTodoListDto("Shopping List"));
+        var list = await listResponse.GetContentAsync<TodoListDto>();
+
+        var text = new string('a', 100);
+
+        // Act
+        var response = await userClient.PostAsJsonAsync("/api/todoitems", TestData.CreateTodoItemDto(list.Id, text));
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var item = await response.GetContentAsync<TodoItemDto>();
+        item.Text.Should().HaveLength(100);
+    }
+
+    [Fact]
+    public async Task CreateTodoItem_WithTextOverMaxLength_ReturnsBadRequest()
+    {
+        // Arrange
+        var (user, userClient) = await AuthenticationHelper.CreateRegisterAndLoginAsync(Fixture, "Alice", "alice@example.com", "SecurePass123!@#");
+
+        var listResponse = await userClient.PostAsJsonAsync("/api/lists", TestData.CreateTodoListDto("Shopping List"));
+        var list = await listResponse.GetContentAsync<TodoListDto>();
+
+        var text = new string('a', 101);
+
+        // Act
+        var response = await userClient.PostAsJsonAsync("/api/todoitems", TestData.CreateTodoItemDto(list.Id, text));
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task UpdateTodoItem_WithTextOverMaxLength_ReturnsBadRequest()
+    {
+        // Arrange
+        var (user, userClient) = await AuthenticationHelper.CreateRegisterAndLoginAsync(Fixture, "Alice", "alice@example.com", "SecurePass123!@#");
+
+        var listResponse = await userClient.PostAsJsonAsync("/api/lists", TestData.CreateTodoListDto("Shopping List"));
+        var list = await listResponse.GetContentAsync<TodoListDto>();
+
+        var createResponse = await userClient.PostAsJsonAsync("/api/todoitems", TestData.CreateTodoItemDto(list.Id, "short text"));
+        var item = await createResponse.GetContentAsync<TodoItemDto>();
+
+        // Act
+        var response = await userClient.PatchAsJsonResponseAsync("/api/todoitems", new UpdateTodoItemDto(item.Id, new string('a', 101)));
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task BatchUpdate_WithTextAtMaxLength_ReturnsOk()
+    {
+        // Arrange
+        var (user, userClient) = await AuthenticationHelper.CreateRegisterAndLoginAsync(Fixture, "Alice", "alice@example.com", "SecurePass123!@#");
+
+        var listResponse = await userClient.PostAsJsonAsync("/api/lists", TestData.CreateTodoListDto("Shopping List"));
+        var list = await listResponse.GetContentAsync<TodoListDto>();
+
+        var text = new string('a', 100);
+        var batchDto = new BatchUpdateTodoItemsDto(
+            TodoListId: list.Id,
+            Creates: [new CreateBatchTodoItemDto(text)],
+            Updates: null,
+            Completes: null,
+            Incompletes: null,
+            Deletes: null
+        );
+
+        // Act
+        var response = await userClient.PostAsJsonAsync("/api/todoitems/batch", batchDto);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var result = await response.GetContentAsync<BatchUpdateTodoItemsResultDto>();
+        result.Created.Should().ContainSingle();
+        result.Created.Single().Text.Should().HaveLength(100);
+    }
+
+    #endregion
 }

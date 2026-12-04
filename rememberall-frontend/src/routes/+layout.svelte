@@ -8,6 +8,7 @@
 	import { onMount } from 'svelte';
 	import Navbar from '$lib/components/common/Navbar.svelte';
 	import MobileOnlyGuard from '$lib/components/common/MobileOnlyGuard.svelte';
+	import { applyTheme } from '$lib/utils/theme';
 	import { browser } from '$app/environment';
 
 	interface Props {
@@ -19,6 +20,7 @@
 	// Marker e2e tests wait for before interacting (avoids pre-hydration clicks)
 	onMount(() => {
 		document.documentElement.dataset.hydrated = 'true';
+		applyTheme();
 	});
 
 	// Routes that don't require authentication

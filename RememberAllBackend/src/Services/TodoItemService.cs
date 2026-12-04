@@ -148,8 +148,7 @@ public class TodoItemService(
                 if (string.IsNullOrWhiteSpace(createDto.Text))
                     throw new MissingValueException("Todo Item Text");
 
-                if (createDto.Text.Length > DtoValidationExtensions.MaxItemTextLength)
-                    throw new InvalidValueException(nameof(createDto.Text), $"at most {DtoValidationExtensions.MaxItemTextLength} characters");
+                DtoValidationExtensions.ValidateItemTextLength(createDto.Text);
 
                 TodoItem newItem = new()
                 {
@@ -174,8 +173,7 @@ public class TodoItemService(
                 if (string.IsNullOrWhiteSpace(updateDto.Text))
                     throw new MissingValueException("Todo Item Text");
 
-                if (updateDto.Text.Length > DtoValidationExtensions.MaxItemTextLength)
-                    throw new InvalidValueException(nameof(updateDto.Text), $"at most {DtoValidationExtensions.MaxItemTextLength} characters");
+                DtoValidationExtensions.ValidateItemTextLength(updateDto.Text);
 
                 TodoItem todoItem = await todoItemRepository.GetTodoItemByIdAsync(updateDto.Id)
                     ?? throw new NotFoundException("Todo Item", "Id", updateDto.Id);

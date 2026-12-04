@@ -157,6 +157,8 @@ All endpoints are accessed through the frontend proxy at `/api/*`.
 | `GET` | `/api/lists/{id}/editing` | Get users currently editing the list |
 | `DELETE` | `/api/lists/{id}/editing` | Leave edit mode |
 
+> Presence is in-memory and resets when the backend restarts. Entries expire after `Presence__TimeoutSeconds` without a heartbeat; the frontend heartbeats every 30s by default (`PUBLIC_PRESENCE_HEARTBEAT_MS` to override).
+
 ### Todo Items
 
 | Method | Endpoint | Description |
@@ -269,6 +271,7 @@ CI (`.github/workflows/ci.yml`) runs backend tests and frontend check/lint/forma
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `BACKEND_URL` | `http://localhost:5000/api` | Backend API URL (internal) |
+| `PUBLIC_PRESENCE_HEARTBEAT_MS` | `30000` | Edit-presence heartbeat interval (keep below the server timeout) |
 
 **Backend:**
 

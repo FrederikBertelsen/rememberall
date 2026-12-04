@@ -52,6 +52,10 @@
 			style="background-color: var(--color-bg-secondary); border-color: var(--color-border);"
 			role="dialog"
 			aria-modal="true"
+			tabindex="-1"
+			onkeydown={(e) => {
+				if (e.key === 'Escape') close();
+			}}
 		>
 			{@render children()}
 		</div>

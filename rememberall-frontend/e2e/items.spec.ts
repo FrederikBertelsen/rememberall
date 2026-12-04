@@ -52,6 +52,7 @@ test('long press edits item text, tap toggles completion, save commits', async (
 
 	// Tap the row to toggle completion locally, then save
 	await page.locator('[role="button"]', { hasText: 'walk the dog' }).first().click();
+	await expect(page.getByRole('button', { name: /^Save \(1\)/ })).toBeVisible();
 	await page.getByRole('button', { name: /^Save \(/ }).click();
 
 	// View mode: text stays visible and is rendered as completed (strikethrough)
@@ -74,4 +75,30 @@ test('cancel discards pending items', async ({ page }) => {
 
 	await page.getByRole('button', { name: 'Cancel' }).click();
 	await expect(page.getByText('temporary thing')).toHaveCount(0);
+});
+
+test('mark for deletion and save removes the item', async ({ page }) => {
+	await register(page, 'Delete User', uniqueEmail('delete'));
+	await createList(page, 'Delete');
+	await openList(page, 'Delete');
+
+	// Create an item first
+	await page.getByRole('button', { name: 'Edit' }).click();
+	await page.getByRole('button', { name: 'Add Item' }).click();
+	await page.getByPlaceholder('Add a new item...').fill('delete me');
+	await page.getByRole('button', { name: 'Add', exact: true }).click();
+	await page.getByRole('button', { name: 'Done' }).click();
+	await page.getByRole('button', { name: /^Save \(/ }).click();
+	await expect(page.getByText('delete me')).toBeVisible();
+
+	// Long-press in edit mode and mark it for deletion
+	await page.getByRole('button', { name: 'Edit' }).click();
+	const row = page.locator('[role="button"]', { hasText: 'delete me' }).first();
+	await row.click({ delay: 700 });
+	await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
+
+	await expect(page.getByRole('button', { name: /^Save \(1\)/ })).toBeVisible();
+	await page.getByRole('button', { name: /^Save \(/ }).click();
+
+	await expect(page.getByText('delete me')).toHaveCount(0);
 });

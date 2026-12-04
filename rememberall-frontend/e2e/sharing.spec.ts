@@ -11,6 +11,9 @@ import {
 
 const iPhone = devices['iPhone 13'];
 
+// Tracing multiple browser contexts races with artifact cleanup on context.close()
+test.use({ trace: 'off' });
+
 async function newMobilePage(
 	browser: Browser
 ): Promise<{ context: Awaited<ReturnType<Browser['newContext']>>; page: Page }> {

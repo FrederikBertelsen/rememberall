@@ -10,6 +10,13 @@ public static class DtoValidationExtensions
 {
     public const int MaxItemTextLength = 100;
 
+    /// <summary>Shared text boundary check used by DTO validation and batch handling.</summary>
+    public static void ValidateItemTextLength(string text)
+    {
+        if (text.Length > MaxItemTextLength)
+            throw new InvalidValueException("Text", $"at most {MaxItemTextLength} characters");
+    }
+
     #region User Validations
     public static void ValidateOrThrow(this CreateUserDto createUserDto)
     {
@@ -83,8 +90,7 @@ public static class DtoValidationExtensions
             throw new MissingValueException("TodoItem", nameof(createTodoItemDto.TodoListId));
         if (string.IsNullOrWhiteSpace(createTodoItemDto.Text))
             throw new MissingValueException("TodoItem", nameof(createTodoItemDto.Text));
-        if (createTodoItemDto.Text.Length > MaxItemTextLength)
-            throw new InvalidValueException(nameof(createTodoItemDto.Text), $"at most {MaxItemTextLength} characters");
+        ValidateItemTextLength(createTodoItemDto.Text);
     }
     public static void ValidateOrThrow(this UpdateTodoItemDto updateTodoItemDto)
     {
@@ -94,8 +100,8 @@ public static class DtoValidationExtensions
             throw new MissingValueException("TodoItem", nameof(updateTodoItemDto.Id));
         if (updateTodoItemDto.Text is not null && string.IsNullOrWhiteSpace(updateTodoItemDto.Text))
             throw new MissingValueException("TodoItem", nameof(updateTodoItemDto.Text));
-        if (updateTodoItemDto.Text is not null && updateTodoItemDto.Text.Length > MaxItemTextLength)
-            throw new InvalidValueException(nameof(updateTodoItemDto.Text), $"at most {MaxItemTextLength} characters");
+        if (updateTodoItemDto.Text is not null)
+            ValidateItemTextLength(updateTodoItemDto.Text);
     }
     public static void ValidateOrThrow(this TodoItemDto todoItemDto)
     {
