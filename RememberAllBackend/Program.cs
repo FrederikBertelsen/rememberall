@@ -103,10 +103,13 @@ public partial class Program
         });
 
 
-        // Determine database path based on environment
-        var databasePath = builder.Environment.IsProduction()
-            ? "/app/data/app.db"
-            : "app.db";
+        // Determine database path based on environment (DATABASE_PATH is a directory)
+        var databaseDirectory = builder.Configuration["DATABASE_PATH"];
+        var databasePath = !string.IsNullOrWhiteSpace(databaseDirectory)
+            ? Path.Combine(databaseDirectory, "app.db")
+            : builder.Environment.IsProduction()
+                ? "/app/data/app.db"
+                : "app.db";
         // Allow overriding the connection (e.g. a throwaway DB for e2e tests)
         var connectionString = builder.Configuration.GetConnectionString("Default")
             ?? $"Data Source={databasePath}";

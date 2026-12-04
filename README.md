@@ -1,22 +1,26 @@
 # RememberAll
 
-A collaborative todo list application with real-time sharing, built with a .NET 8 backend and a SvelteKit frontend. Share lists with others, manage tasks together, and stay organized — all wrapped in a mobile-first, dark-themed PWA.
+A collaborative todo list application with real-time sharing, built with a .NET 10 backend and a SvelteKit frontend. Share lists with others, manage tasks together, and stay organized — all wrapped in a mobile-first PWA with dark and light themes.
 
 ## Features
 
 - **User Authentication** — Secure registration and login with HttpOnly cookie-based sessions
-- **Todo List Management** — Create, edit, and organize multiple lists
+- **Todo List Management** — Create, rename, and organize multiple lists
 - **Collaborative Sharing** — Share lists with other users via an invite system with granular access control
+- **List Settings** — Rename, invite, review/revoke access and delete (or leave) from one modal
 - **Todo Items** — Add, complete, and track items with completion counters
+- **Safe Editing** — Items only change in an explicit edit mode with a batch save
+- **Edit Presence** — See who is editing a list; the Edit button is soft-locked while someone else is editing
+- **Themes** — Follows the OS by default, with manual light/dark override
 - **PWA Support** — Installable as a standalone app with offline-capable service worker
 - **Multi-language** — English and Danish localization built-in
-- **Mobile-First Design** — Dark theme, minimal UI, optimized for touch interaction
+- **Mobile-First Design** — Minimal UI, optimized for touch interaction
 - **Dockerized Deployment** — Run the entire stack with a single command
 
 ## Architecture
 
 ```
-Browser ──► SvelteKit (proxy) ──► .NET 8 API ──► SQLite
+Browser ──► SvelteKit (proxy) ──► .NET 10 API ──► SQLite
 ```
 
 The frontend uses a **secure proxy pattern**: all API requests go through the SvelteKit server, which forwards them to the .NET backend. This keeps the backend URL hidden from the browser, simplifies CORS handling, and enables HttpOnly cookies to work securely.
@@ -27,7 +31,7 @@ The frontend uses a **secure proxy pattern**: all API requests go through the Sv
 
 | Layer | Technology |
 |-------|-----------|
-| **Backend** | .NET 8, ASP.NET Core, Entity Framework Core, SQLite |
+| **Backend** | .NET 10 (LTS), ASP.NET Core, Entity Framework Core 10, SQLite |
 | **Backend Auth** | Cookie-based authentication, ASP.NET Core Identity password hashing |
 | **Backend Docs** | Swagger / OpenAPI (Swashbuckle) |
 | **Frontend** | SvelteKit 2, Svelte 5, TypeScript |
@@ -39,7 +43,8 @@ The frontend uses a **secure proxy pattern**: all API requests go through the Sv
 
 ### Prerequisites
 
-- [Docker](https://docs.docker.com/get-docker/) and [Docker Compose](https://docs.docker.com/compose/install/)
+- [Docker](https://docs.docker.com/get-docker/) and [Docker Compose](https://docs.docker.com/compose/install/) for the containerized stack
+- [.NET 10 SDK](https://dotnet.microsoft.com/download), [Node.js 24+](https://nodejs.org/) and [pnpm](https://pnpm.io/) for local development
 
 ### Quick Start
 
@@ -83,7 +88,7 @@ The frontend dev server starts on `http://localhost:5173` and proxies API reques
 
 ```
 rememberall/
-├── RememberAllBackend/          # .NET 8 Web API
+├── RememberAllBackend/          # .NET 10 Web API
 │   ├── src/
 │   │   ├── Controllers/         # API endpoints
 │   │   ├── Services/            # Business logic
@@ -140,8 +145,17 @@ All endpoints are accessed through the frontend proxy at `/api/*`.
 | `POST` | `/api/lists` | Create a new list |
 | `GET` | `/api/lists` | Get all user's lists |
 | `GET` | `/api/lists/{id}` | Get a single list by ID |
-| `PATCH` | `/api/lists` | Update a list |
-| `DELETE` | `/api/lists/{id}` | Delete a list |
+| `PATCH` | `/api/lists` | Rename a list (owner only) |
+| `GET` | `/api/lists/{id}/refresh` | Poll a list for changes since a timestamp |
+| `DELETE` | `/api/lists/{id}` | Delete a list (owner only) |
+
+### Edit Presence
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/api/lists/{id}/editing` | Enter edit mode / send a heartbeat |
+| `GET` | `/api/lists/{id}/editing` | Get users currently editing the list |
+| `DELETE` | `/api/lists/{id}/editing` | Leave edit mode |
 
 ### Todo Items
 
@@ -152,6 +166,7 @@ All endpoints are accessed through the frontend proxy at `/api/*`.
 | `PATCH` | `/api/todoitems` | Update an item |
 | `PATCH` | `/api/todoitems/{id}/complete` | Mark item as complete |
 | `PATCH` | `/api/todoitems/{id}/incomplete` | Mark item as incomplete |
+| `POST` | `/api/todoitems/batch` | Batch create/update/complete/incomplete/delete |
 | `DELETE` | `/api/todoitems/{id}` | Delete an item |
 
 ### Invitations
@@ -182,7 +197,9 @@ All endpoints are accessed through the frontend proxy at `/api/*`.
 
 ## Testing
 
-The project includes a comprehensive test suite using **xUnit**:
+### Backend
+
+The backend test suite uses **xUnit** (unit + API integration tests):
 
 ```bash
 # Run all tests
@@ -194,8 +211,31 @@ dotnet test
 
 The coverage report is generated with [ReportGenerator](https://github.com/danielpalme/ReportGenerator) and written to the `CoverageReport/` directory.
 
-- **Unit tests** — Services (AuthService, TodoListService, TodoItemService, InviteService, ListAccessService), validators, and entity mapping
-- **Integration tests** — Full API endpoint testing with a test database fixture
+- **Unit tests** — Services, validators, presence store/service, and entity mapping
+- **Integration tests** — Full API endpoint testing with an isolated database fixture
+
+### Frontend
+
+```bash
+cd rememberall-frontend
+pnpm run check          # svelte-check (types + Svelte diagnostics)
+pnpm exec eslint src    # lint
+pnpm exec prettier --check .
+```
+
+### End-to-end (Playwright)
+
+The e2e suite runs the real stack with an iPhone 13 emulation (the app blocks desktop clients) and a throwaway SQLite database:
+
+```bash
+cd rememberall-frontend
+pnpm exec playwright install webkit
+pnpm run test:e2e
+```
+
+Playwright starts the backend (`:5000`, DB at `/tmp/rememberall-e2e.db`) and the Vite dev server (`:5173`) automatically. Coverage: auth, list CRUD/rename, edit-mode item batching, sharing/revoke/leave, edit-presence soft lock (two browser contexts), and themes.
+
+CI (`.github/workflows/ci.yml`) runs backend tests and frontend check/lint/format/build on every push.
 
 ## Development
 
@@ -212,7 +252,9 @@ The coverage report is generated with [ReportGenerator](https://github.com/danie
 - Store files use `.svelte.ts` extension for rune support
 - Service layer uses plain async functions with native `fetch`
 - API client goes through the SvelteKit proxy at `/api`
-- Tailwind CSS with CSS custom properties for colors
+- Tailwind CSS with CSS custom properties for all colors; themes are `[data-theme='light']` overrides in `src/routes/layout.css`
+- Destructive/admin actions live behind the list settings modal; items are only editable in edit mode
+- E2E tests wait for `html[data-hydrated]` before interacting (SvelteKit dev hydration race)
 
 ### Adding a New Language
 
@@ -234,5 +276,7 @@ The coverage report is generated with [ReportGenerator](https://github.com/danie
 |----------|---------|-------------|
 | `ASPNETCORE_URLS` | `http://+:5000` | Server binding URL |
 | `ASPNETCORE_ENVIRONMENT` | `Production` | Environment mode |
-| `DATABASE_PATH` | `/app/data` | SQLite database directory |
+| `DATABASE_PATH` | `/app/data` | SQLite database directory (a `app.db` file is created inside) |
+| `ConnectionStrings__Default` | — | Optional full EF Core connection string override |
+| `Presence__TimeoutSeconds` | `120` | Seconds without a heartbeat before a list editor is considered gone |
 | `DataProtection__KeysPath` | `/app/keys` | Data Protection key directory |
