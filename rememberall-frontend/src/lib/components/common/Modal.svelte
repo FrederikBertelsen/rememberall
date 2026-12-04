@@ -30,7 +30,8 @@
 
 {#if show}
 	<!-- Modal Overlay -->
-	<!-- svelte-ignore a11y_click_events_have_key_events (phone-only app; tap to close) -->
+	<!-- Phone-only app: the overlay closes on tap -->
+	<!-- svelte-ignore a11y_click_events_have_key_events -->
 	<div
 		style="background-color: var(--color-overlay-dark);"
 		class="fixed inset-0 z-40"
