@@ -82,7 +82,7 @@
 
 	let textColor = $derived(
 		marked
-			? 'var(--color-error)'
+			? 'var(--color-danger)'
 			: completed
 				? 'var(--color-text-muted)'
 				: 'var(--color-text-primary)'

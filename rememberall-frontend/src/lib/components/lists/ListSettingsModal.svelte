@@ -114,9 +114,21 @@
 </script>
 
 <Modal bind:show onclose={close} height={420} maxWidth="max-w-sm">
-	<h2 class="mb-4 text-xl font-semibold" style="color: var(--color-text-primary);">
-		{tSync(lang, 'pages.listDetail.listSettings')}
-	</h2>
+	<div class="mb-4 flex items-center justify-between">
+		<h2 class="text-xl font-semibold" style="color: var(--color-text-primary);">
+			{tSync(lang, 'pages.listDetail.listSettings')}
+		</h2>
+		<button
+			type="button"
+			onclick={close}
+			class="text-2xl leading-none font-bold"
+			style="color: var(--color-text-secondary);"
+			aria-label={tSync(lang, 'pages.listDetail.close')}
+			title={tSync(lang, 'pages.listDetail.close')}
+		>
+			×
+		</button>
+	</div>
 
 	{#if isOwner}
 		<!-- Rename -->
@@ -136,7 +148,8 @@
 				/>
 				<button
 					type="submit"
-					class="btn btn-primary w-auto shrink-0 px-4"
+					class="btn btn-primary shrink-0 px-4"
+					style="width: auto;"
 					disabled={isRenaming || !renameValue.trim() || renameValue.trim() === list.name}
 				>
 					{tSync(lang, 'pages.listDetail.save')}
@@ -163,7 +176,8 @@
 				/>
 				<button
 					type="submit"
-					class="btn btn-primary w-auto shrink-0 px-4"
+					class="btn btn-primary shrink-0 px-4"
+					style="width: auto;"
 					disabled={invitesStore.isLoading}
 				>
 					{invitesStore.isLoading
@@ -269,8 +283,4 @@
 	{#if actionError}
 		<p class="mt-3 text-sm" style="color: var(--color-danger);">{actionError}</p>
 	{/if}
-
-	<button type="button" onclick={close} class="btn btn-secondary mt-4 w-full">
-		{tSync(lang, 'pages.listDetail.close')}
-	</button>
 </Modal>

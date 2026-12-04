@@ -25,7 +25,7 @@
 		<button
 			onclick={() => onRevoke?.(access.id)}
 			disabled={isLoading}
-			class="rounded border px-3 py-1 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
+			class="shrink-0 rounded border px-3 py-1 text-sm font-medium whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50"
 			style="background-color: var(--color-danger); color: var(--color-danger-contrast); border-color: var(--color-danger);"
 			title={tSync(lang, 'access.revokeAccess')}
 		>

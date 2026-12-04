@@ -43,8 +43,8 @@
 	--color-text-secondary: rgb(82, 82, 91);
 	--color-text-muted: rgb(113, 113, 122);
 	/* Accent colors */
-	--color-accent: rgb(13, 148, 136);
-	--color-accent-hover: rgb(15, 118, 110);
+	--color-accent: rgb(15, 118, 110);
+	--color-accent-hover: rgb(13, 148, 136);
 	--color-accent-contrast: rgb(255, 255, 255);
 	/* Status colors */
 	--color-danger: rgb(220, 38, 38);

@@ -651,7 +651,7 @@
 
 		<div class="space-y-8">
 			{#if uncompletedItems.length > 0 || (isEditMode && pendingNewItems.length > 0)}
-				<div bind:this={uncompletedSectionRef} class="min-h-50 space-y-0">
+				<div bind:this={uncompletedSectionRef} class="space-y-0">
 					{#each uncompletedItems as item, index (item.id)}
 						{#if isEditMode}
 							<EditableItemRow

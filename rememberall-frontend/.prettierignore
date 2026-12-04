@@ -1,9 +1,7 @@
-# Package Managers
-package-lock.json
+test-results/
+playwright-report/
+blob-report/
+.svelte-kit/
+build/
+node_modules/
 pnpm-lock.yaml
-yarn.lock
-bun.lock
-bun.lockb
-
-# Miscellaneous
-/static/
