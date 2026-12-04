@@ -79,9 +79,12 @@ class AccessStore {
 			const accesses = await accessService.getListAccess(listId);
 			const ownAccess = accesses.find((a) => a.userId === authStore.currentUser?.id);
 
-			if (ownAccess) {
-				await accessService.revokeAccess(ownAccess.id);
+			if (!ownAccess) {
+				// Don't pretend the leave succeeded when we cannot find the access row
+				throw new ApiError(404, 'Could not find your access to this list');
 			}
+
+			await accessService.revokeAccess(ownAccess.id);
 
 			// Clear the access list for this list since user no longer has access
 			this.accessByList[listId] = [];

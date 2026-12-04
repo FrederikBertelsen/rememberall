@@ -77,7 +77,7 @@ public class EditingPresenceApiTests(IndividualDatabaseFixture fixture) : BaseIn
     }
 
     [Fact]
-    public async Task GetActiveEditors_WithNonExistentList_ReturnsNotFound()
+    public async Task GetActiveEditors_WithNonExistentList_ReturnsForbidden()
     {
         // Arrange
         var (user, userClient) = await AuthenticationHelper.CreateRegisterAndLoginAsync(Fixture, "User", "user@example.com", "SecurePass123!@#");
@@ -85,8 +85,8 @@ public class EditingPresenceApiTests(IndividualDatabaseFixture fixture) : BaseIn
         // Act
         var response = await userClient.GetAsync($"/api/lists/{Guid.NewGuid()}/editing");
 
-        // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        // Assert - unknown lists are indistinguishable from no-access lists
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     [Fact]

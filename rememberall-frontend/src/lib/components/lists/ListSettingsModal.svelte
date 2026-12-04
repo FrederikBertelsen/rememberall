@@ -109,6 +109,7 @@
 		actionError = null;
 		inviteError = null;
 		renameError = null;
+		renameDraft = null;
 		email = '';
 	}
 </script>

@@ -128,6 +128,7 @@ public class InviteServiceTests
 
         mockCurrentUser.Setup(c => c.GetUserId()).Returns(sender.Id);
         mockUserRepo.Setup(r => r.UserExistsByIdAsync(sender.Id)).ReturnsAsync(true);
+        mockListAccessRepo.Setup(r => r.UserHasAccessToListAsync(sender.Id, listId)).ReturnsAsync(true);
         mockTodoListRepo.Setup(r => r.TodoListExistsByIdAsync(listId)).ReturnsAsync(false);
 
         var service = new InviteService(mockUserRepo.Object, mockTodoListRepo.Object, mockInviteRepo.Object, mockListAccessRepo.Object, mockCurrentUser.Object);

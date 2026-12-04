@@ -105,6 +105,7 @@ public class EditingPresenceServiceTests
         var userId = Guid.NewGuid();
         _currentUser.Setup(c => c.GetUserId()).Returns(userId);
         var missingId = Guid.NewGuid();
+        _listAccessRepo.Setup(r => r.UserHasAccessToListAsync(userId, missingId)).ReturnsAsync(true);
 
         await CreateService().Invoking(s => s.EnterEditingAsync(missingId))
             .Should().ThrowAsync<NotFoundException>();

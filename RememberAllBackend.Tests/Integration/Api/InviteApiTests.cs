@@ -52,7 +52,7 @@ public class InviteApiTests(IndividualDatabaseFixture fixture) : BaseIntegration
     }
 
     [Fact]
-    public async Task CreateInvite_WithNonExistentList_ReturnsNotFound()
+    public async Task CreateInvite_WithNonExistentList_ReturnsForbidden()
     {
         // Arrange
         var (owner, ownerClient) = await AuthenticationHelper.CreateRegisterAndLoginAsync(Fixture, "Owner", "owner@example.com", "SecurePass123!@#");
@@ -63,8 +63,8 @@ public class InviteApiTests(IndividualDatabaseFixture fixture) : BaseIntegration
         // Act
         var response = await ownerClient.PostAsJsonAsync("/api/invites", createDto);
 
-        // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        // Assert - no 404/403 oracle for lists the caller cannot access
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     [Fact]

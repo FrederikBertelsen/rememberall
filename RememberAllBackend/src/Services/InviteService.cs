@@ -23,11 +23,12 @@ public class InviteService(
         if (!await userRepository.UserExistsByIdAsync(currentUserId))
             throw new NotFoundException("User", "Id", currentUserId);
 
-        if (!await todoListRepository.TodoListExistsByIdAsync(createInviteDto.ListId))
-            throw new NotFoundException("TodoList", "Id", createInviteDto.ListId);
-
         if (!await listAccessRepository.UserHasAccessToListAsync(currentUserId, createInviteDto.ListId))
             throw new ForbiddenException("User does not have access to the specified TodoList.");
+
+        // Access check comes first: a stranger gets 403, never a 404 existence oracle
+        if (!await todoListRepository.TodoListExistsByIdAsync(createInviteDto.ListId))
+            throw new NotFoundException("TodoList", "Id", createInviteDto.ListId);
 
         var inviteReciever = await userRepository.GetUserByEmailAsync(createInviteDto.InviteRecieverEmail)
             ?? throw new NotFoundException("User", "Email", createInviteDto.InviteRecieverEmail);

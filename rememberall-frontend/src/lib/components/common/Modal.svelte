@@ -30,15 +30,13 @@
 
 {#if show}
 	<!-- Modal Overlay -->
+	<!-- svelte-ignore a11y_click_events_have_key_events (phone-only app; tap to close) -->
 	<div
 		style="background-color: var(--color-overlay-dark);"
 		class="fixed inset-0 z-40"
 		role="button"
 		tabindex="0"
 		onclick={close}
-		onkeydown={(e) => {
-			if (e.key === 'Escape') close();
-		}}
 		aria-label="Close modal"
 	></div>
 
@@ -53,9 +51,6 @@
 			role="dialog"
 			aria-modal="true"
 			tabindex="-1"
-			onkeydown={(e) => {
-				if (e.key === 'Escape') close();
-			}}
 		>
 			{@render children()}
 		</div>

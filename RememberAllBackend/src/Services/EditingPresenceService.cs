@@ -51,10 +51,11 @@ public class EditingPresenceService(
 
         var userId = currentUserService.GetUserId();
 
-        if (!await todoListRepository.TodoListExistsByIdAsync(listId))
-            throw new NotFoundException("List", "Id", listId);
-
+        // Access check first: no 404/403 oracle for lists the user cannot see
         if (!await listAccessRepository.UserHasAccessToListAsync(userId, listId))
             throw new ForbiddenException("User does not have access to this list.");
+
+        if (!await todoListRepository.TodoListExistsByIdAsync(listId))
+            throw new NotFoundException("List", "Id", listId);
     }
 }
