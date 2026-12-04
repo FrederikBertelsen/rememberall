@@ -86,6 +86,20 @@ public class DtoValidationExtensionsTests
             .WithMessage("*Password*");
     }
 
+    [Theory]
+    [InlineData("not-an-email")]
+    [InlineData("missing@tld")]
+    [InlineData("@example.com")]
+    public void ValidateOrThrow_CreateUserDto_WithMalformedEmail_ThrowsInvalidValueException(string invalidEmail)
+    {
+        // Arrange
+        var dto = new CreateUserDto("John", invalidEmail, "Pass123!@#");
+
+        // Act & Assert
+        dto.Invoking(d => d.ValidateOrThrow()).Should().Throw<InvalidValueException>()
+            .WithMessage("*Email*");
+    }
+
     #endregion
 
     #region UserDto Tests
@@ -250,6 +264,55 @@ public class DtoValidationExtensionsTests
 
     #endregion
 
+    #region UpdateTodoListDto Tests
+
+    [Fact]
+    public void ValidateOrThrow_UpdateTodoListDto_WithValidData_DoesNotThrow()
+    {
+        // Arrange
+        var dto = new UpdateTodoListDto(Guid.NewGuid(), "Renamed List");
+
+        // Act & Assert
+        dto.Invoking(d => d.ValidateOrThrow()).Should().NotThrow();
+    }
+
+    [Fact]
+    public void ValidateOrThrow_UpdateTodoListDto_WhenNull_ThrowsMissingValueException()
+    {
+        // Arrange
+        UpdateTodoListDto? dto = null;
+
+        // Act & Assert
+        Assert.Throws<MissingValueException>(() => dto.ValidateOrThrow());
+    }
+
+    [Fact]
+    public void ValidateOrThrow_UpdateTodoListDto_WithEmptyId_ThrowsMissingValueException()
+    {
+        // Arrange
+        var dto = new UpdateTodoListDto(Guid.Empty, "Renamed List");
+
+        // Act & Assert
+        dto.Invoking(d => d.ValidateOrThrow()).Should().Throw<MissingValueException>()
+            .WithMessage("*Id*");
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void ValidateOrThrow_UpdateTodoListDto_WithInvalidName_ThrowsMissingValueException(string? invalidName)
+    {
+        // Arrange
+        var dto = new UpdateTodoListDto(Guid.NewGuid(), invalidName!);
+
+        // Act & Assert
+        dto.Invoking(d => d.ValidateOrThrow()).Should().Throw<MissingValueException>()
+            .WithMessage("*Name*");
+    }
+
+    #endregion
+
     #region CreateTodoItemDto Tests
 
     [Fact]
@@ -260,6 +323,27 @@ public class DtoValidationExtensionsTests
 
         // Act & Assert
         dto.Invoking(d => d.ValidateOrThrow()).Should().NotThrow();
+    }
+
+    [Fact]
+    public void ValidateOrThrow_CreateTodoItemDto_WithTextAtMaxLength_DoesNotThrow()
+    {
+        // Arrange
+        var dto = new CreateTodoItemDto(Guid.NewGuid(), new string('a', DtoValidationExtensions.MaxItemTextLength));
+
+        // Act & Assert
+        dto.Invoking(d => d.ValidateOrThrow()).Should().NotThrow();
+    }
+
+    [Fact]
+    public void ValidateOrThrow_CreateTodoItemDto_WithTextOverMaxLength_ThrowsInvalidValueException()
+    {
+        // Arrange
+        var dto = new CreateTodoItemDto(Guid.NewGuid(), new string('a', DtoValidationExtensions.MaxItemTextLength + 1));
+
+        // Act & Assert
+        dto.Invoking(d => d.ValidateOrThrow()).Should().Throw<InvalidValueException>()
+            .WithMessage($"*{DtoValidationExtensions.MaxItemTextLength}*");
     }
 
     [Fact]
@@ -355,6 +439,17 @@ public class DtoValidationExtensionsTests
         dto.Invoking(d => d.ValidateOrThrow()).Should().NotThrow();
     }
 
+    [Fact]
+    public void ValidateOrThrow_UpdateTodoItemDto_WithTextOverMaxLength_ThrowsInvalidValueException()
+    {
+        // Arrange
+        var dto = new UpdateTodoItemDto(Guid.NewGuid(), new string('a', DtoValidationExtensions.MaxItemTextLength + 1));
+
+        // Act & Assert
+        dto.Invoking(d => d.ValidateOrThrow()).Should().Throw<InvalidValueException>()
+            .WithMessage($"*{DtoValidationExtensions.MaxItemTextLength}*");
+    }
+
     #endregion
 
     #region TodoItemDto Tests
@@ -447,7 +542,7 @@ public class DtoValidationExtensionsTests
     public void ValidateOrThrow_ListAccessDto_WithValidData_DoesNotThrow()
     {
         // Arrange
-        var dto = new ListAccessDto(Guid.NewGuid(), Guid.NewGuid(), "John", Guid.NewGuid(), "Shopping");
+        var dto = new ListAccessDto(Guid.NewGuid(), Guid.NewGuid(), "John", "john@example.com", Guid.NewGuid(), "Shopping");
 
         // Act & Assert
         dto.Invoking(d => d.ValidateOrThrow()).Should().NotThrow();
@@ -467,7 +562,7 @@ public class DtoValidationExtensionsTests
     public void ValidateOrThrow_ListAccessDto_WithEmptyId_ThrowsMissingValueException()
     {
         // Arrange
-        var dto = new ListAccessDto(Guid.Empty, Guid.NewGuid(), "John", Guid.NewGuid(), "Shopping");
+        var dto = new ListAccessDto(Guid.Empty, Guid.NewGuid(), "John", "john@example.com", Guid.NewGuid(), "Shopping");
 
         // Act & Assert
         dto.Invoking(d => d.ValidateOrThrow()).Should().Throw<MissingValueException>()
@@ -478,7 +573,7 @@ public class DtoValidationExtensionsTests
     public void ValidateOrThrow_ListAccessDto_WithEmptyUserId_ThrowsMissingValueException()
     {
         // Arrange
-        var dto = new ListAccessDto(Guid.NewGuid(), Guid.Empty, "John", Guid.NewGuid(), "Shopping");
+        var dto = new ListAccessDto(Guid.NewGuid(), Guid.Empty, "John", "john@example.com", Guid.NewGuid(), "Shopping");
 
         // Act & Assert
         dto.Invoking(d => d.ValidateOrThrow()).Should().Throw<MissingValueException>()
@@ -492,7 +587,7 @@ public class DtoValidationExtensionsTests
     public void ValidateOrThrow_ListAccessDto_WithInvalidUserName_ThrowsMissingValueException(string? invalidUserName)
     {
         // Arrange
-        var dto = new ListAccessDto(Guid.NewGuid(), Guid.NewGuid(), invalidUserName!, Guid.NewGuid(), "Shopping");
+        var dto = new ListAccessDto(Guid.NewGuid(), Guid.NewGuid(), invalidUserName!, "john@example.com", Guid.NewGuid(), "Shopping");
 
         // Act & Assert
         dto.Invoking(d => d.ValidateOrThrow()).Should().Throw<MissingValueException>()
@@ -503,7 +598,7 @@ public class DtoValidationExtensionsTests
     public void ValidateOrThrow_ListAccessDto_WithEmptyListId_ThrowsMissingValueException()
     {
         // Arrange
-        var dto = new ListAccessDto(Guid.NewGuid(), Guid.NewGuid(), "John", Guid.Empty, "Shopping");
+        var dto = new ListAccessDto(Guid.NewGuid(), Guid.NewGuid(), "John", "john@example.com", Guid.Empty, "Shopping");
 
         // Act & Assert
         dto.Invoking(d => d.ValidateOrThrow()).Should().Throw<MissingValueException>()
@@ -517,7 +612,7 @@ public class DtoValidationExtensionsTests
     public void ValidateOrThrow_ListAccessDto_WithInvalidListName_ThrowsMissingValueException(string? invalidListName)
     {
         // Arrange
-        var dto = new ListAccessDto(Guid.NewGuid(), Guid.NewGuid(), "John", Guid.NewGuid(), invalidListName!);
+        var dto = new ListAccessDto(Guid.NewGuid(), Guid.NewGuid(), "John", "john@example.com", Guid.NewGuid(), invalidListName!);
 
         // Act & Assert
         dto.Invoking(d => d.ValidateOrThrow()).Should().Throw<MissingValueException>()

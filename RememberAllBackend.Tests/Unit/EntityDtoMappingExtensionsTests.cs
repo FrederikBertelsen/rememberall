@@ -204,7 +204,7 @@ public class EntityDtoMappingExtensionsTests
         var owner = TestData.User().Build();
         var todoList = TestData.TodoList().WithOwnerId(owner.Id).Build();
         var listAccessId = Guid.NewGuid();
-        var listAccessDto = new ListAccessDto(listAccessId, user.Id, "Alice", todoList.Id, "Shopping");
+        var listAccessDto = new ListAccessDto(listAccessId, user.Id, "Alice", "alice@example.com", todoList.Id, "Shopping");
 
         // Act
         var listAccess = listAccessDto.ToEntity(user, todoList);
@@ -241,6 +241,7 @@ public class EntityDtoMappingExtensionsTests
         listAccessDto.Id.Should().Be(listAccess.Id);
         listAccessDto.UserId.Should().Be(user.Id);
         listAccessDto.UserName.Should().Be("David");
+        listAccessDto.UserEmail.Should().Be(user.Email);
         listAccessDto.ListId.Should().Be(todoList.Id);
         listAccessDto.ListName.Should().Be("Shared List");
     }

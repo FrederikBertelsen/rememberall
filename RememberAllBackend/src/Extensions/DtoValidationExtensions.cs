@@ -8,6 +8,8 @@ namespace RememberAll.src.Extensions;
 
 public static class DtoValidationExtensions
 {
+    public const int MaxItemTextLength = 100;
+
     #region User Validations
     public static void ValidateOrThrow(this CreateUserDto createUserDto)
     {
@@ -17,6 +19,8 @@ public static class DtoValidationExtensions
             throw new MissingValueException("User", nameof(createUserDto.Name));
         if (string.IsNullOrWhiteSpace(createUserDto.Email))
             throw new MissingValueException("User", nameof(createUserDto.Email));
+        if (!EmailValidator.Validate(createUserDto.Email))
+            throw new InvalidValueException(nameof(createUserDto.Email), "a valid email address");
 
         if (string.IsNullOrWhiteSpace(createUserDto.Password))
             throw new MissingValueException("User", nameof(createUserDto.Password));
@@ -47,6 +51,16 @@ public static class DtoValidationExtensions
         if (string.IsNullOrWhiteSpace(createTodoListDto.Name))
             throw new MissingValueException("TodoList", nameof(createTodoListDto.Name));
     }
+
+    public static void ValidateOrThrow(this UpdateTodoListDto updateTodoListDto)
+    {
+        if (updateTodoListDto is null)
+            throw new MissingValueException("TodoList data");
+        if (updateTodoListDto.Id == Guid.Empty)
+            throw new MissingValueException("TodoList", nameof(updateTodoListDto.Id));
+        if (string.IsNullOrWhiteSpace(updateTodoListDto.Name))
+            throw new MissingValueException("TodoList", nameof(updateTodoListDto.Name));
+    }
     public static void ValidateOrThrow(this TodoListDto todoListDto)
     {
         if (todoListDto is null)
@@ -69,6 +83,8 @@ public static class DtoValidationExtensions
             throw new MissingValueException("TodoItem", nameof(createTodoItemDto.TodoListId));
         if (string.IsNullOrWhiteSpace(createTodoItemDto.Text))
             throw new MissingValueException("TodoItem", nameof(createTodoItemDto.Text));
+        if (createTodoItemDto.Text.Length > MaxItemTextLength)
+            throw new InvalidValueException(nameof(createTodoItemDto.Text), $"at most {MaxItemTextLength} characters");
     }
     public static void ValidateOrThrow(this UpdateTodoItemDto updateTodoItemDto)
     {
@@ -78,6 +94,8 @@ public static class DtoValidationExtensions
             throw new MissingValueException("TodoItem", nameof(updateTodoItemDto.Id));
         if (updateTodoItemDto.Text is not null && string.IsNullOrWhiteSpace(updateTodoItemDto.Text))
             throw new MissingValueException("TodoItem", nameof(updateTodoItemDto.Text));
+        if (updateTodoItemDto.Text is not null && updateTodoItemDto.Text.Length > MaxItemTextLength)
+            throw new InvalidValueException(nameof(updateTodoItemDto.Text), $"at most {MaxItemTextLength} characters");
     }
     public static void ValidateOrThrow(this TodoItemDto todoItemDto)
     {

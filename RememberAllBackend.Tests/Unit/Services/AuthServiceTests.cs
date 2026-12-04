@@ -1,6 +1,10 @@
 using FluentAssertions;
 using Moq;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
+using System.Security.Claims;
 using RememberAll.src.Entities;
 using RememberAll.src.Exceptions;
 using RememberAll.src.Extensions;
@@ -16,7 +20,7 @@ public class AuthServiceTests
     #region Register Tests
 
     [Fact]
-    public async Task Register_ReturnsUserDto_WhenValid()
+    public async Task Register_ReturnsUserDto_WhenValid_AndSignsUserIn()
     {
         // Arrange
         var createDto = TestData.CreateUserDto("Alice", "alice@example.com", "SecurePass123!@#");
@@ -24,12 +28,21 @@ public class AuthServiceTests
 
         var mockUserRepo = new Mock<IUserRepository>();
         var mockPasswordHasher = new Mock<IPasswordHasher<User>>();
-        var mockHttpContextAccessor = new Mock<IHttpContextAccessor>();
         var mockCurrentUser = new Mock<ICurrentUserService>();
 
         mockUserRepo.Setup(r => r.UserExistsByEmailAsync(createDto.Email)).ReturnsAsync(false);
         mockPasswordHasher.Setup(h => h.HashPassword(It.IsAny<User>(), createDto.Password)).Returns("hashedPassword");
         mockUserRepo.Setup(r => r.CreateUserAsync(It.IsAny<User>())).ReturnsAsync(createdUser);
+
+        // SignInAsync resolves IAuthenticationService from HttpContext.RequestServices
+        var mockAuthService = new Mock<IAuthenticationService>();
+        mockAuthService
+            .Setup(a => a.SignInAsync(It.IsAny<HttpContext>(), It.IsAny<string>(), It.IsAny<ClaimsPrincipal>(), It.IsAny<AuthenticationProperties>()))
+            .Returns(Task.CompletedTask);
+        var services = new ServiceCollection().AddSingleton(mockAuthService.Object).BuildServiceProvider();
+        var httpContext = new DefaultHttpContext { RequestServices = services };
+        var mockHttpContextAccessor = new Mock<IHttpContextAccessor>();
+        mockHttpContextAccessor.Setup(a => a.HttpContext).Returns(httpContext);
 
         var service = new AuthService(mockUserRepo.Object, mockPasswordHasher.Object, mockHttpContextAccessor.Object, mockCurrentUser.Object);
 
@@ -42,6 +55,9 @@ public class AuthServiceTests
         result.Name.Should().Be(createDto.Name);
         mockUserRepo.Verify(r => r.CreateUserAsync(It.IsAny<User>()), Times.Once);
         mockUserRepo.Verify(r => r.SaveChangesAsync(), Times.Once);
+        mockAuthService.Verify(
+            a => a.SignInAsync(It.IsAny<HttpContext>(), It.IsAny<string>(), It.IsAny<ClaimsPrincipal>(), It.IsAny<AuthenticationProperties>()),
+            Times.Once);
     }
 
     [Theory]
@@ -105,7 +121,7 @@ public class AuthServiceTests
     }
 
     [Fact]
-    public async Task Register_ThrowsAuth_WhenEmailFormatInvalid()
+    public async Task Register_ThrowsInvalidValue_WhenEmailFormatInvalid()
     {
         // Arrange
         var createDto = TestData.CreateUserDto("Alice", "not-an-email", "SecurePass123!@#");
@@ -119,7 +135,7 @@ public class AuthServiceTests
 
         // Act & Assert
         await service.Invoking(s => s.Register(createDto))
-            .Should().ThrowAsync<ArgumentException>().WithMessage("*Invalid email format*");
+            .Should().ThrowAsync<InvalidValueException>().WithMessage("*Email*");
     }
 
     [Fact]
@@ -141,7 +157,7 @@ public class AuthServiceTests
     }
 
     [Fact]
-    public async Task Register_ThrowsAuth_WhenEmailExists()
+    public async Task Register_ThrowsAlreadyExists_WhenEmailExists()
     {
         // Arrange
         var createDto = TestData.CreateUserDto("Alice", "existing@example.com", "SecurePass123!@#");
@@ -157,7 +173,7 @@ public class AuthServiceTests
 
         // Act & Assert
         await service.Invoking(s => s.Register(createDto))
-            .Should().ThrowAsync<AuthException>();
+            .Should().ThrowAsync<AlreadyExistsException>();
     }
 
     #endregion

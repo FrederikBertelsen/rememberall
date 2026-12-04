@@ -124,6 +124,7 @@ public static class EntityDtoMappingExtensions
             Id: listAccess.Id,
             UserId: listAccess.UserId,
             UserName: listAccess.User!.Name,
+            UserEmail: listAccess.User!.Email,
             ListId: listAccess.ListId,
             ListName: listAccess.List!.Name
         );

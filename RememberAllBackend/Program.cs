@@ -51,6 +51,11 @@ public partial class Program
         builder.Services.AddScoped<IListAccessRepository, ListAccessRepository>();
         builder.Services.AddScoped<IListAccessService, ListAccessService>();
 
+        // Edit-presence is ephemeral, in-memory state shared across requests
+        builder.Services.AddSingleton(new EditingPresenceStore(
+            TimeSpan.FromSeconds(builder.Configuration.GetValue("Presence:TimeoutSeconds", 120))));
+        builder.Services.AddScoped<IEditingPresenceService, EditingPresenceService>();
+
         builder.Services.AddScoped<IInviteRepository, InviteRepository>();
         builder.Services.AddScoped<IInviteService, InviteService>();
 

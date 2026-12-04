@@ -68,8 +68,6 @@ public class TodoListService(
         if (updatedAt <= currentUpdatedAt)
             return null;
 
-        Console.WriteLine($"UpdatedAt: {updatedAt}, CurrentUpdatedAt: {currentUpdatedAt}");
-
         var list = await todoListRepository.GetTodoListByIdAsync(listId)
             ?? throw new NotFoundException("List", "Id", listId);
 
@@ -78,11 +76,13 @@ public class TodoListService(
 
     public async Task<TodoListDto> UpdateTodoListAsync(UpdateTodoListDto updateTodoListDto)
     {
+        updateTodoListDto.ValidateOrThrow();
+
         TodoList todoList = await todoListRepository.GetTodoListByIdAsync(updateTodoListDto.Id)
             ?? throw new NotFoundException("List", "Id", updateTodoListDto.Id);
 
-        if (!await listAccessRepository.UserHasAccessToListAsync(currentUserService.GetUserId(), todoList.Id))
-            throw new ForbiddenException("User does not have access to the specified Todo List");
+        if (todoList.OwnerId != currentUserService.GetUserId())
+            throw new ForbiddenException("User is not the owner of this list.");
 
         todoList.ApplyNonNullValuesFromDto(updateTodoListDto);
         todoListRepository.UpdateTodoList(todoList);

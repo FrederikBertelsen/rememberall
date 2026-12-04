@@ -25,15 +25,8 @@ public class AuthService(
     {
         createUserDto.ValidateOrThrow();
 
-        var passwordValidation = PasswordValidator.Validate(createUserDto.Password);
-        if (!passwordValidation.IsValid)
-            throw new ArgumentException(passwordValidation.ValidationErrors);
-
-        if (!EmailValidator.Validate(createUserDto.Email))
-            throw new ArgumentException("Invalid email format");
-
         if (await userRepository.UserExistsByEmailAsync(createUserDto.Email))
-            throw new AuthException(new AlreadyExistsException("User", "Email", createUserDto.Email).Message);
+            throw new AlreadyExistsException("User", "Email", createUserDto.Email);
 
         User newUser = createUserDto.ToEntity();
 
@@ -43,6 +36,9 @@ public class AuthService(
         User createdUser = await userRepository.CreateUserAsync(newUser);
 
         await userRepository.SaveChangesAsync();
+
+        // Sign the new user in so registration leaves them with a valid session
+        await SignInUser(createdUser);
 
         return createdUser.ToDto();
 
@@ -58,6 +54,13 @@ public class AuthService(
         if (verificationResult == PasswordVerificationResult.Failed)
             throw new AuthException("Password verification failed");
 
+        await SignInUser(user);
+
+        return user.ToDto();
+    }
+
+    private async Task SignInUser(User user)
+    {
         List<Claim> claims =
         [
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
@@ -77,8 +80,6 @@ public class AuthService(
                 ExpiresUtc = DateTimeOffset.UtcNow.AddMonths(6)
             }
         );
-
-        return user.ToDto();
     }
 
     public async Task Logout() =>

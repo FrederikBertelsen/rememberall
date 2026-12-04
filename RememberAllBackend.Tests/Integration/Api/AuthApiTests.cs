@@ -96,6 +96,56 @@ public class AuthApiTests(IndividualDatabaseFixture fixture) : BaseIntegrationTe
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
+    [Fact]
+    public async Task Register_SignsUserIn_AndSessionCookieWorksForMe()
+    {
+        // Arrange
+        var userClient = Fixture.Factory.CreateClient();
+        var createUserDto = TestData.CreateUserDto("Alice", "alice@example.com", "SecurePass123!@#");
+
+        // Act
+        var response = await userClient.PostAsJsonAsync("/api/auth/register", createUserDto);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Headers.TryGetValues("Set-Cookie", out var cookies).Should().BeTrue();
+
+        // The session cookie from register must authenticate subsequent requests
+        var meResponse = await userClient.GetAsync("/api/auth/me");
+        meResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        var me = await meResponse.GetContentAsync<UserDto>();
+        me.Email.Should().Be("alice@example.com");
+    }
+
+    [Fact]
+    public async Task Register_WithDuplicateEmail_ReturnsConflict()
+    {
+        // Arrange
+        var userClient = Fixture.Factory.CreateClient();
+        var createUserDto = TestData.CreateUserDto("Alice", "alice@example.com", "SecurePass123!@#");
+        await userClient.PostAsJsonAsync("/api/auth/register", createUserDto);
+
+        // Act
+        var response = await userClient.PostAsJsonAsync("/api/auth/register", createUserDto);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task Register_WithInvalidEmailFormat_ReturnsBadRequest()
+    {
+        // Arrange
+        var userClient = Fixture.Factory.CreateClient();
+        var createUserDto = new CreateUserDto("Alice", "not-an-email", "SecurePass123!@#");
+
+        // Act
+        var response = await userClient.PostAsJsonAsync("/api/auth/register", createUserDto);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
     #endregion
 
     #region Login Tests

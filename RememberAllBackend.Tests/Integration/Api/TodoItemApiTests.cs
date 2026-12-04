@@ -1,5 +1,6 @@
 using FluentAssertions;
 using RememberAll.src.DTOs;
+using RememberAll.src.DTOs.Create;
 using RememberAll.src.DTOs.Update;
 using RememberAllBackend.Tests.Base;
 using RememberAllBackend.Tests.Fixtures;
@@ -434,6 +435,92 @@ public class TodoItemApiTests(IndividualDatabaseFixture fixture) : BaseIntegrati
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    #endregion
+
+    #region Batch Update Tests
+
+    [Fact]
+    public async Task BatchUpdate_AppliesAllOperations_WhenValid()
+    {
+        // Arrange
+        var (user, userClient) = await AuthenticationHelper.CreateRegisterAndLoginAsync(Fixture, "Alice", "alice@example.com", "SecurePass123!@#");
+
+        var listResponse = await userClient.PostAsJsonAsync("/api/lists", TestData.CreateTodoListDto("Shopping List"));
+        var list = await listResponse.GetContentAsync<TodoListDto>();
+
+        var item1Response = await userClient.PostAsJsonAsync("/api/todoitems", TestData.CreateTodoItemDto(list.Id, "item one"));
+        var item1 = await item1Response.GetContentAsync<TodoItemDto>();
+        var item2Response = await userClient.PostAsJsonAsync("/api/todoitems", TestData.CreateTodoItemDto(list.Id, "item two"));
+        var item2 = await item2Response.GetContentAsync<TodoItemDto>();
+        var item3Response = await userClient.PostAsJsonAsync("/api/todoitems", TestData.CreateTodoItemDto(list.Id, "item three"));
+        var item3 = await item3Response.GetContentAsync<TodoItemDto>();
+
+        var batchDto = new BatchUpdateTodoItemsDto(
+            TodoListId: list.Id,
+            Creates: [new CreateBatchTodoItemDto("item four")],
+            Updates: [new UpdateBatchTodoItemDto(item1.Id, "item one edited")],
+            Completes: [item2.Id],
+            Incompletes: [],
+            Deletes: [item3.Id]
+        );
+
+        // Act
+        var response = await userClient.PostAsJsonAsync("/api/todoitems/batch", batchDto);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var result = await response.GetContentAsync<BatchUpdateTodoItemsResultDto>();
+        result.Created.Should().ContainSingle(i => i.Text == "item four");
+        result.Updated.Should().ContainSingle(i => i.Id == item1.Id && i.Text == "item one edited");
+        result.Completed.Should().ContainSingle(i => i.Id == item2.Id && i.IsCompleted);
+        result.Deleted.Should().ContainSingle().Which.Should().Be(item3.Id);
+    }
+
+    [Fact]
+    public async Task BatchUpdate_WithTextOverMaxLength_ReturnsBadRequest()
+    {
+        // Arrange
+        var (user, userClient) = await AuthenticationHelper.CreateRegisterAndLoginAsync(Fixture, "Alice", "alice@example.com", "SecurePass123!@#");
+
+        var listResponse = await userClient.PostAsJsonAsync("/api/lists", TestData.CreateTodoListDto("Shopping List"));
+        var list = await listResponse.GetContentAsync<TodoListDto>();
+
+        var batchDto = new BatchUpdateTodoItemsDto(
+            TodoListId: list.Id,
+            Creates: [new CreateBatchTodoItemDto(new string('a', 101))],
+            Updates: null,
+            Completes: null,
+            Incompletes: null,
+            Deletes: null
+        );
+
+        // Act
+        var response = await userClient.PostAsJsonAsync("/api/todoitems/batch", batchDto);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task BatchUpdate_WhenUnauthenticated_ReturnsUnauthorized()
+    {
+        // Arrange
+        var batchDto = new BatchUpdateTodoItemsDto(
+            TodoListId: Guid.NewGuid(),
+            Creates: [new CreateBatchTodoItemDto("item")],
+            Updates: null,
+            Completes: null,
+            Incompletes: null,
+            Deletes: null
+        );
+
+        // Act
+        var response = await Client.PostAsJsonAsync("/api/todoitems/batch", batchDto);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     #endregion
