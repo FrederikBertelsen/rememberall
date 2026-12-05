@@ -36,7 +36,7 @@ async function setupPresencePair(browser: Browser) {
 	await openList(owner.page, 'Presence List');
 	await openSettingsModal(owner.page);
 	await inviteToCurrentList(owner.page, memberEmail);
-	await owner.page.getByRole('button', { name: 'Close', exact: true }).click();
+	await owner.page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
 
 	await gotoApp(viewer.page, '/');
 	await expect(viewer.page.getByText('Presence List').first()).toBeVisible();
@@ -95,5 +95,27 @@ test('lock clears when the editor disappears', async ({ browser }) => {
 		timeout: 15000
 	});
 
+	await viewer.context.close();
+});
+
+test('access revoked while editing closes edit mode and shows why', async ({ browser }) => {
+	const { owner, viewer } = await setupPresencePair(browser);
+
+	// The member enters edit mode, starting the presence heartbeat
+	await viewer.page.getByRole('button', { name: 'Edit', exact: true }).click();
+	await expect(viewer.page.getByRole('button', { name: /^Save \(/ })).toBeVisible();
+
+	// Owner removes the member's access while they are still editing
+	await openSettingsModal(owner.page);
+	await owner.page.getByRole('button', { name: 'Remove' }).click();
+	await expect(owner.page.getByText('People with access (0)')).toBeVisible();
+
+	// The next heartbeat is rejected: edit mode closes and the reason is surfaced
+	await expect(viewer.page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible({
+		timeout: 15000
+	});
+	await expect(viewer.page.getByText(/does not have access/)).toBeVisible();
+
+	await owner.context.close();
 	await viewer.context.close();
 });

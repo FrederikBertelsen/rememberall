@@ -90,6 +90,23 @@ public class TodoListUpdateTests(IndividualDatabaseFixture fixture) : BaseIntegr
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
+    [Fact]
+    public async Task UpdateList_WhenStranger_ReturnsForbidden()
+    {
+        // Arrange
+        var (owner, ownerClient) = await AuthenticationHelper.CreateRegisterAndLoginAsync(Fixture, "Owner", "owner@example.com", "SecurePass123!@#");
+        var (_, strangerClient) = await AuthenticationHelper.CreateRegisterAndLoginAsync(Fixture, "Stranger", "stranger@example.com", "SecurePass123!@#");
+
+        var createResponse = await ownerClient.PostAsJsonAsync("/api/lists", new CreateTodoListDto("Private List"));
+        var list = await createResponse.GetContentAsync<TodoListDto>();
+
+        // Act
+        var response = await strangerClient.PatchAsJsonResponseAsync("/api/lists", new { list.Id, Name = "Hijacked" });
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("   ")]

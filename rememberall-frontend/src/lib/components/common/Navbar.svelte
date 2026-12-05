@@ -24,7 +24,7 @@
 	style="background-color: var(--color-bg-secondary); border-bottom: 1px solid var(--color-border);"
 	class="fixed top-0 right-0 left-0 z-50 flex h-16 items-center justify-between px-4"
 >
-	<a href={resolve('/')} class="inline-block"><Logo size="md" outline={false} /></a>
+	<a href={resolve('/')} class="inline-block"><Logo outline={false} /></a>
 
 	{#if isAuthenticated && isHomePage}
 		<button

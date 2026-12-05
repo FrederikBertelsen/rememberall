@@ -52,7 +52,7 @@
 <div class="flex min-h-screen flex-col items-center justify-start gap-8 px-4 pt-8">
 	<div class="card">
 		<div class="page-heading">
-			<Logo size="md" />
+			<Logo />
 			<p>{tSync($languageTag, 'common.createAccount')}</p>
 		</div>
 

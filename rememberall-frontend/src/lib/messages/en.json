@@ -166,7 +166,8 @@
 			"lockedByMultiple": "{names} are editing",
 			"presenceExplainerBody": "You can edit this list again once the other person saves or leaves. If they stay away for more than 2 minutes, the list unlocks on its own. In the meantime you can keep reading everything here.",
 			"presenceExplainerClose": "Got it",
-			"editModeLocked": "Someone else is editing this list right now"
+			"editModeLocked": "Someone else is editing this list right now",
+			"removePendingItem": "Remove pending item"
 		},
 		"settings": {
 			"title": "Settings",

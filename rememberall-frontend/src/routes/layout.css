@@ -209,6 +209,23 @@ body {
 	background-color: var(--color-accent-hover);
 }
 
+/* List header actions: 48px touch target, content width */
+.btn-header {
+	width: auto;
+	min-height: 48px;
+}
+
+/* Square icon variant of the header action (settings, add item) */
+.btn-header-square {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 48px;
+	height: 48px;
+	min-height: 48px;
+	padding: 0;
+}
+
 /* Footer & Links */
 .page-footer {
 	@apply text-center text-sm;

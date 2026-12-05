@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { createViewportState, calculateModalPosition } from '$lib/utils/viewport.svelte';
+	import { languageTag, tSync } from '$lib/i18n/index';
 	import type { Snippet } from 'svelte';
 
 	interface Props {
@@ -38,7 +39,7 @@
 		role="button"
 		tabindex="0"
 		onclick={close}
-		aria-label="Close modal"
+		aria-label={tSync($languageTag, 'modals.close')}
 	></div>
 
 	<!-- Modal Content - positioned to avoid keyboard -->

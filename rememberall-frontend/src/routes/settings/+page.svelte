@@ -7,6 +7,7 @@
 	import { getThemePreference, setThemePreference, type ThemePreference } from '$lib/utils/theme';
 	import LanguageSwitcher from '$lib/components/common/LanguageSwitcher.svelte';
 	import PWAInstallButton from '$lib/components/common/PWAInstallButton.svelte';
+	import Modal from '$lib/components/common/Modal.svelte';
 
 	let showLogoutConfirm = $state(false);
 	let themePref = $state<ThemePreference>(getThemePreference());
@@ -126,45 +127,31 @@
 </div>
 
 <!-- Logout Confirmation Modal -->
-{#if showLogoutConfirm}
-	<div
-		role="dialog"
-		tabindex="-1"
-		class="fixed inset-0 z-50 flex items-center justify-center px-4"
-		style="background-color: var(--color-overlay-dark);"
-		onmousedown={(e) => e.currentTarget === e.target && (showLogoutConfirm = false)}
-		ontouchstart={(e) => e.currentTarget === e.target && (showLogoutConfirm = false)}
-	>
-		<div
-			class="max-w-xs rounded-lg border p-4"
-			style="background-color: var(--color-bg-secondary); border-color: var(--color-border);"
+<Modal bind:show={showLogoutConfirm} height={240} maxWidth="max-w-xs">
+	<p class="mb-2 font-semibold" style="color: var(--color-text-primary);">
+		{tSync(lang, 'pages.settings.logout')}
+	</p>
+	<p class="mb-4 text-sm" style="color: var(--color-text-secondary);">
+		{tSync(lang, 'pages.settings.logoutConfirm')}
+	</p>
+	<div class="flex gap-2">
+		<button
+			onclick={() => (showLogoutConfirm = false)}
+			disabled={authStore.isLoading}
+			class="flex-1 rounded px-3 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
+			style="background-color: var(--color-border); color: var(--color-text-primary);"
 		>
-			<p class="mb-2 font-semibold" style="color: var(--color-text-primary);">
-				{tSync(lang, 'pages.settings.logout')}
-			</p>
-			<p class="mb-4 text-sm" style="color: var(--color-text-secondary);">
-				{tSync(lang, 'pages.settings.logoutConfirm')}
-			</p>
-			<div class="flex gap-2">
-				<button
-					onclick={() => (showLogoutConfirm = false)}
-					disabled={authStore.isLoading}
-					class="flex-1 rounded px-3 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
-					style="background-color: var(--color-border); color: var(--color-text-primary);"
-				>
-					{tSync(lang, 'common.cancel')}
-				</button>
-				<button
-					onclick={() => handleLogout()}
-					disabled={authStore.isLoading}
-					class="flex-1 rounded px-3 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
-					style="background-color: var(--color-danger); color: var(--color-danger-contrast);"
-				>
-					{authStore.isLoading
-						? tSync(lang, 'common.loggingOut')
-						: tSync(lang, 'pages.settings.logout')}
-				</button>
-			</div>
-		</div>
+			{tSync(lang, 'common.cancel')}
+		</button>
+		<button
+			onclick={() => handleLogout()}
+			disabled={authStore.isLoading}
+			class="flex-1 rounded px-3 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
+			style="background-color: var(--color-danger); color: var(--color-danger-contrast);"
+		>
+			{authStore.isLoading
+				? tSync(lang, 'common.loggingOut')
+				: tSync(lang, 'pages.settings.logout')}
+		</button>
 	</div>
-{/if}
+</Modal>

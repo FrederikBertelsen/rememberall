@@ -209,77 +209,51 @@
 				</div>
 			{/if}
 		</div>
-
-		<!-- Delete list -->
-		<div style="border-top: 1px solid var(--color-border);" class="pt-4">
-			{#if confirmAction === 'delete'}
-				<p class="mb-2 text-sm" style="color: var(--color-text-primary);">
-					{tSync(lang, 'pages.listDetail.deleteConfirmMessage')}
-				</p>
-				<div class="flex gap-2">
-					<button
-						onclick={() => (confirmAction = null)}
-						class="btn btn-secondary flex-1 py-2 text-sm"
-						disabled={listsStore.isLoading}
-					>
-						{tSync(lang, 'modals.cancel')}
-					</button>
-					<button
-						onclick={handleDelete}
-						class="btn flex-1 py-2 text-sm"
-						style="background-color: var(--color-danger); color: var(--color-danger-contrast);"
-						disabled={listsStore.isLoading}
-					>
-						{tSync(lang, 'modals.delete')}
-					</button>
-				</div>
-			{:else}
-				<button
-					onclick={() => (confirmAction = 'delete')}
-					class="btn w-full py-2 text-sm"
-					style="background-color: var(--color-danger); color: var(--color-danger-contrast);"
-					disabled={listsStore.isLoading}
-				>
-					{tSync(lang, 'pages.listDetail.deleteList')}
-				</button>
-			{/if}
-		</div>
-	{:else}
-		<!-- Leave list -->
-		<div>
-			{#if confirmAction === 'leave'}
-				<p class="mb-2 text-sm" style="color: var(--color-text-primary);">
-					{tSync(lang, 'pages.listDetail.leaveConfirmMessage')}
-				</p>
-				<div class="flex gap-2">
-					<button
-						onclick={() => (confirmAction = null)}
-						class="btn btn-secondary flex-1 py-2 text-sm"
-						disabled={accessStore.isLoading}
-					>
-						{tSync(lang, 'modals.cancel')}
-					</button>
-					<button
-						onclick={handleLeave}
-						class="btn flex-1 py-2 text-sm"
-						style="background-color: var(--color-danger); color: var(--color-danger-contrast);"
-						disabled={accessStore.isLoading}
-					>
-						{tSync(lang, 'pages.listDetail.leave')}
-					</button>
-				</div>
-			{:else}
-				<button
-					onclick={() => (confirmAction = 'leave')}
-					class="btn w-full py-2 text-sm"
-					style="background-color: var(--color-danger); color: var(--color-danger-contrast);"
-					disabled={accessStore.isLoading}
-				>
-					{tSync(lang, 'pages.listDetail.leaveList')}
-				</button>
-			{/if}
-		</div>
 	{/if}
+
+	<!-- Destructive action (owner: delete, member: leave), behind a confirm step -->
+	<div
+		class={isOwner ? 'pt-4' : ''}
+		style={isOwner ? 'border-top: 1px solid var(--color-border);' : ''}
+	>
+		{#if confirmAction}
+			<p class="mb-2 text-sm" style="color: var(--color-text-primary);">
+				{confirmAction === 'delete'
+					? tSync(lang, 'pages.listDetail.deleteConfirmMessage')
+					: tSync(lang, 'pages.listDetail.leaveConfirmMessage')}
+			</p>
+			<div class="flex gap-2">
+				<button
+					onclick={() => (confirmAction = null)}
+					class="btn btn-secondary flex-1 py-2 text-sm"
+					disabled={isOwner ? listsStore.isLoading : accessStore.isLoading}
+				>
+					{tSync(lang, 'modals.cancel')}
+				</button>
+				<button
+					onclick={confirmAction === 'delete' ? handleDelete : handleLeave}
+					class="btn flex-1 py-2 text-sm"
+					style="background-color: var(--color-danger); color: var(--color-danger-contrast);"
+					disabled={isOwner ? listsStore.isLoading : accessStore.isLoading}
+				>
+					{confirmAction === 'delete'
+						? tSync(lang, 'modals.delete')
+						: tSync(lang, 'pages.listDetail.leave')}
+				</button>
+			</div>
+		{:else}
+			<button
+				onclick={() => (confirmAction = isOwner ? 'delete' : 'leave')}
+				class="btn w-full py-2 text-sm"
+				style="background-color: var(--color-danger); color: var(--color-danger-contrast);"
+				disabled={isOwner ? listsStore.isLoading : accessStore.isLoading}
+			>
+				{isOwner
+					? tSync(lang, 'pages.listDetail.deleteList')
+					: tSync(lang, 'pages.listDetail.leaveList')}
+			</button>
+		{/if}
+	</div>
 
 	{#if actionError}
 		<p class="mt-3 text-sm" style="color: var(--color-danger);">{actionError}</p>

@@ -1,16 +1,9 @@
 <script lang="ts">
 	interface Props {
-		size?: 'sm' | 'md' | 'lg';
 		outline?: boolean;
 	}
 
-	let { size = 'md', outline = true }: Props = $props();
-
-	const textClasses = {
-		sm: 'text-lg',
-		md: 'text-4xl',
-		lg: 'text-5xl'
-	};
+	let { outline = true }: Props = $props();
 </script>
 
 <div
@@ -20,14 +13,14 @@
 	{#if outline}
 		<!-- With outline for auth pages -->
 		<div
-			class="rounded-lg border-2 px-6 py-4 {textClasses[size]}"
+			class="rounded-lg border-2 px-6 py-4 text-4xl"
 			style="border-color: var(--color-accent); background-color: var(--color-bg-secondary);"
 		>
 			Remember<span style="color: var(--color-accent);">All</span>
 		</div>
 	{:else}
 		<!-- No outline for navbar -->
-		<span class={textClasses[size]}>
+		<span class="text-4xl">
 			Remember<span style="color: var(--color-accent);">All</span>
 		</span>
 	{/if}

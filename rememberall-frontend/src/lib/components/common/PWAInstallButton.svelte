@@ -4,16 +4,11 @@
 	import { Smartphone, Hourglass, SquareCheckBig } from 'lucide-svelte';
 
 	interface Props {
-		text?: string;
 		hideWhenInstalled?: boolean;
 		hideWhenUnavailable?: boolean;
 	}
 
-	const {
-		text = 'buttons.installApp',
-		hideWhenInstalled = true,
-		hideWhenUnavailable = false
-	}: Props = $props();
+	const { hideWhenInstalled = true, hideWhenUnavailable = false }: Props = $props();
 
 	interface BeforeInstallPromptEvent extends Event {
 		prompt: () => Promise<void>;
@@ -118,7 +113,7 @@
 			<span>{tSync(lang, 'buttons.installUnavailable')}</span>
 		{:else}
 			<Smartphone size={20} style="color: var(--color-text-primary);" />
-			<span>{tSync(lang, text)}</span>
+			<span>{tSync(lang, 'buttons.installApp')}</span>
 		{/if}
 	</button>
 {/if}

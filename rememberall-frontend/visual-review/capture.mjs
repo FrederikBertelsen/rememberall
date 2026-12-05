@@ -55,12 +55,22 @@ function stopServers() {
 			// already gone
 		}
 	}
+	// A child that ignores SIGTERM must never keep this script hanging
+	setTimeout(() => {
+		for (const child of children) {
+			try {
+				process.kill(-child.pid, 'SIGKILL');
+			} catch {
+				// already gone
+			}
+		}
+	}, 3000).unref();
 }
 
 async function waitFor(url, label) {
 	for (let i = 0; i < 120; i++) {
 		try {
-			const response = await fetch(url);
+			const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
 			if (response.ok) return;
 		} catch {
 			// not up yet
@@ -84,7 +94,8 @@ async function api(method, apiPath, body, cookie) {
 	const response = await fetch(`${APP}/api${apiPath}`, {
 		method,
 		headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) },
-		body: body ? JSON.stringify(body) : undefined
+		body: body ? JSON.stringify(body) : undefined,
+		signal: AbortSignal.timeout(10000)
 	});
 	return {
 		status: response.status,
@@ -346,7 +357,7 @@ async function main() {
 				'Delete list at the bottom; × closes'
 			]
 		);
-		await page.getByRole('button', { name: 'Close', exact: true }).click();
+		await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
 
 		// Edit mode showcase
 		await page.getByRole('button', { name: 'Edit' }).click();
@@ -459,7 +470,7 @@ async function main() {
 				'Remove button is red with white text; no wrapping'
 			]
 		);
-		await page.getByRole('button', { name: 'Close', exact: true }).click();
+		await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
 
 		await page.getByRole('button', { name: 'Edit' }).click();
 		await sleep(300);

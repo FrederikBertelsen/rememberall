@@ -39,7 +39,7 @@ async function setupSharedList(browser: Browser) {
 
 	await openSettingsModal(owner.page);
 	await inviteToCurrentList(owner.page, memberEmail);
-	await owner.page.getByRole('button', { name: 'Close', exact: true }).click();
+	await owner.page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
 
 	// Member reloads the dashboard to see the invite, then accepts it
 	await gotoApp(member.page, '/');

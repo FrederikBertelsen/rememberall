@@ -12,7 +12,7 @@ test('create, rename and delete a list', async ({ page }) => {
 	await page.getByLabel('Rename list').fill('Groceries 2');
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.getByRole('heading', { name: 'Groceries 2', level: 1 })).toBeVisible();
-	await page.getByRole('button', { name: 'Close', exact: true }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
 
 	// Delete through the settings modal
 	await openSettingsModal(page);

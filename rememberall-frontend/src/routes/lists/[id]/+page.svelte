@@ -12,6 +12,7 @@
 	import { accessStore } from '$lib/stores/access.svelte';
 	import { languageTag, tSync } from '$lib/i18n/index';
 	import * as presenceService from '$lib/api/services/presence';
+	import { ApiError, handleApiError } from '$lib/utils/errors';
 	import ItemRow from '$lib/components/items/ItemRow.svelte';
 	import EditableItemRow from '$lib/components/items/EditableItemRow.svelte';
 	import ItemFormModal from '$lib/components/items/ItemFormModal.svelte';
@@ -157,6 +158,9 @@
 
 	let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
 
+	// Set when a heartbeat fails because access was lost (revoked while editing)
+	let presenceError = $state<string | null>(null);
+
 	// Heartbeat cadence; must stay below the server's Presence__TimeoutSeconds.
 	// Configurable so e2e can run with a short presence timeout.
 	const HEARTBEAT_INTERVAL_MS = Number(env.PUBLIC_PRESENCE_HEARTBEAT_MS) || 30000;
@@ -173,7 +177,13 @@
 		heartbeatTimer = setInterval(async () => {
 			try {
 				editors = await presenceService.enterEditing(listId);
-			} catch {
+			} catch (e) {
+				// Access was revoked mid-edit: the session is over, so stop pretending
+				if (e instanceof ApiError && (e.status === 401 || e.status === 403 || e.status === 404)) {
+					presenceError = handleApiError(e);
+					exitEditMode();
+					return;
+				}
 				// Keep the last known state; the next tick retries
 			}
 		}, HEARTBEAT_INTERVAL_MS);
@@ -189,6 +199,8 @@
 
 	async function enterEditMode(): Promise<void> {
 		if (editingByOthers) return;
+
+		presenceError = null;
 
 		// Initialize local state for all current items (only completion state)
 		localItems = items.reduce(
@@ -413,12 +425,8 @@
 		editText = '';
 	}
 
-	async function handleListDeleted(): Promise<void> {
-		showSettings = false;
-		await goto(resolve('/'));
-	}
-
-	async function handleListLeft(): Promise<void> {
+	// Called after the list was deleted (owner) or left (member) — the page no longer exists
+	async function handleListRemoved(): Promise<void> {
 		showSettings = false;
 		await goto(resolve('/'));
 	}
@@ -505,8 +513,8 @@
 						{#if editingByOthers}
 							<button
 								onclick={() => (showPresenceExplainer = true)}
-								class="btn inline-flex min-w-0 items-center justify-center gap-2 px-4 py-2 text-base whitespace-nowrap"
-								style="width: auto; min-width: 128px; max-width: min(56vw, 216px); min-height: 48px; background-color: var(--color-bg-secondary); border-color: var(--color-border); color: var(--color-text-secondary);"
+								class="btn btn-header inline-flex min-w-32 items-center justify-center gap-2 whitespace-nowrap"
+								style="max-width: min(56vw, 216px); background-color: var(--color-bg-secondary); border-color: var(--color-border); color: var(--color-text-secondary);"
 								aria-haspopup="dialog"
 								title={tSync($languageTag, 'pages.listDetail.editModeLocked')}
 							>
@@ -517,8 +525,7 @@
 							<button
 								onclick={enterEditMode}
 								disabled={itemsStore.isLoading}
-								class="btn btn-primary px-4 py-2 text-base"
-								style="width: auto; min-width: 128px; min-height: 48px;"
+								class="btn btn-primary btn-header min-w-32"
 								title={tSync($languageTag, 'buttons.edit')}
 							>
 								{tSync($languageTag, 'buttons.edit')}
@@ -526,8 +533,7 @@
 						{/if}
 						<button
 							onclick={() => (showSettings = true)}
-							class="flex h-12 w-12 shrink-0 items-center justify-center rounded border"
-							style="background-color: var(--color-accent-light); color: var(--color-accent); border-color: var(--color-accent);"
+							class="btn btn-primary btn-header-square shrink-0"
 							aria-label={tSync($languageTag, 'pages.listDetail.listSettings')}
 							title={tSync($languageTag, 'pages.listDetail.listSettings')}
 						>
@@ -538,8 +544,7 @@
 					<div class="flex shrink-0 items-center gap-2">
 						<button
 							onclick={handleCancelChanges}
-							class="btn btn-secondary px-3 text-sm"
-							style="width: auto; min-height: 48px;"
+							class="btn btn-secondary btn-header shrink-0"
 							disabled={isSaving}
 						>
 							{tSync($languageTag, 'modals.cancel')}
@@ -547,8 +552,7 @@
 						<button
 							onclick={handleSaveChanges}
 							disabled={(changedItems.length === 0 && pendingNewItems.length === 0) || isSaving}
-							class="btn px-3 text-sm font-medium whitespace-nowrap"
-							style="width: auto; min-height: 48px; background-color: var(--color-accent); color: var(--color-accent-contrast); border-color: var(--color-accent);"
+							class="btn btn-accent btn-header shrink-0 whitespace-nowrap"
 						>
 							{isSaving
 								? tSync($languageTag, 'pages.listDetail.saving')
@@ -557,8 +561,7 @@
 						<button
 							onclick={() => (showItemForm = true)}
 							disabled={itemsStore.isLoading}
-							class="flex h-12 w-12 shrink-0 items-center justify-center rounded border disabled:cursor-not-allowed disabled:opacity-50"
-							style="background-color: var(--color-accent-light); color: var(--color-accent); border-color: var(--color-accent);"
+							class="btn btn-primary btn-header-square shrink-0"
 							aria-label={tSync($languageTag, 'modals.addItem')}
 							title={tSync($languageTag, 'modals.addItem')}
 						>
@@ -573,9 +576,9 @@
 			</div>
 		</div>
 
-		{#if itemsStore.error || listsStore.error || accessStore.error}
+		{#if presenceError || itemsStore.error || listsStore.error || accessStore.error}
 			<div class="alert mb-8">
-				<p>{itemsStore.error || listsStore.error || accessStore.error}</p>
+				<p>{presenceError || itemsStore.error || listsStore.error || accessStore.error}</p>
 			</div>
 		{/if}
 
@@ -584,8 +587,8 @@
 			{list}
 			{access}
 			{isOwner}
-			ondeleted={handleListDeleted}
-			onleft={handleListLeft}
+			ondeleted={handleListRemoved}
+			onleft={handleListRemoved}
 		/>
 
 		<ItemFormModal bind:show={showItemForm} {listId} onAdd={handleAddItemInEditMode} />
@@ -704,7 +707,8 @@
 										))}
 									class="flex h-8 w-8 shrink-0 items-center justify-center"
 									style="color: var(--color-danger);"
-									aria-label="Remove pending item"><Trash2 size={24} /></button
+									aria-label={tSync($languageTag, 'pages.listDetail.removePendingItem')}
+									><Trash2 size={24} /></button
 								>
 							</div>
 						{/each}
