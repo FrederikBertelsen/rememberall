@@ -137,14 +137,14 @@
 			<label class="form-label" for="rename-list"
 				>{tSync(lang, 'pages.listDetail.renameList')}</label
 			>
-			<div class="flex gap-2">
+			<div class="flex flex-wrap gap-2">
 				<input
 					id="rename-list"
 					type="text"
 					value={renameValue}
 					oninput={(e) => (renameDraft = e.currentTarget.value)}
 					maxlength="40"
-					class="form-input"
+					class="form-input min-w-32 flex-1"
 					disabled={isRenaming}
 				/>
 				<button
@@ -166,13 +166,13 @@
 			<label class="form-label" for="invite-email"
 				>{tSync(lang, 'pages.listDetail.emailAddress')}</label
 			>
-			<div class="flex gap-2">
+			<div class="flex flex-wrap gap-2">
 				<input
 					id="invite-email"
 					type="email"
 					bind:value={email}
 					placeholder={tSync(lang, 'placeholders.userEmail')}
-					class="form-input"
+					class="form-input min-w-32 flex-1"
 					disabled={invitesStore.isLoading}
 				/>
 				<button

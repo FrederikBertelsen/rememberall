@@ -176,7 +176,7 @@ body {
 
 /* Buttons */
 .btn {
-	@apply min-h-10 w-full rounded border px-4 py-2 text-base font-medium disabled:cursor-not-allowed disabled:opacity-50;
+	@apply min-h-10 w-full rounded border px-4 py-2 text-base font-medium whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50;
 }
 
 .btn-primary {

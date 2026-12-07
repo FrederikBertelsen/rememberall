@@ -59,12 +59,16 @@
 					names: otherEditors.map((e) => e.userName).join(', ')
 				})
 	);
-	let lockedLabel = $derived(
+	let lockedNames = $derived(
 		otherEditors.length === 1
 			? tSync($languageTag, 'pages.listDetail.lockedBy', { name: otherEditors[0].userName })
 			: tSync($languageTag, 'pages.listDetail.lockedByMultiple', {
 					names: otherEditors.map((e) => e.userName).join(', ')
 				})
+	);
+	// The button itself only shows a first name; the full sentence is its aria-label
+	let lockedLabel = $derived(
+		otherEditors.length > 0 ? otherEditors[0].userName.trim().split(/\s+/)[0] : ''
 	);
 
 	// The explainer is only meaningful while editing is actually locked
@@ -487,17 +491,8 @@
 			class="sticky top-16 z-30 -mx-4 mb-6 px-4 pt-3 pb-3"
 			style="background-color: var(--color-bg-secondary); border-bottom: 1px solid var(--color-border); box-shadow: var(--shadow-header);"
 		>
-			<div class="mb-2 flex items-center justify-between gap-4">
-				{#if isEditMode}
-					<div
-						aria-hidden="true"
-						class="text-md inline-flex shrink-0 items-center gap-2 font-medium whitespace-nowrap"
-						style="visibility:hidden;"
-					>
-						<ArrowLeft size={20} />
-						<span>{tSync($languageTag, 'pages.listDetail.back')}</span>
-					</div>
-				{:else}
+			<div class="mb-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+				{#if !isEditMode}
 					<a
 						href={resolve('/')}
 						class="text-md inline-flex shrink-0 items-center gap-2 font-medium whitespace-nowrap"
@@ -509,13 +504,14 @@
 				{/if}
 
 				{#if !isEditMode}
-					<div class="flex shrink-0 items-center gap-2">
+					<div class="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
 						{#if editingByOthers}
 							<button
 								onclick={() => (showPresenceExplainer = true)}
-								class="btn btn-header inline-flex min-w-32 items-center justify-center gap-2 whitespace-nowrap"
-								style="max-width: min(56vw, 216px); background-color: var(--color-bg-secondary); border-color: var(--color-border); color: var(--color-text-secondary);"
+								class="btn btn-header inline-flex min-w-0 items-center justify-center gap-2"
+								style="max-width: min(50vw, 180px); background-color: var(--color-bg-secondary); border-color: var(--color-border); color: var(--color-text-secondary);"
 								aria-haspopup="dialog"
+								aria-label={lockedNames}
 								title={tSync($languageTag, 'pages.listDetail.editModeLocked')}
 							>
 								<Lock size={16} class="shrink-0" />
@@ -525,7 +521,7 @@
 							<button
 								onclick={enterEditMode}
 								disabled={itemsStore.isLoading}
-								class="btn btn-primary btn-header min-w-32"
+								class="btn btn-primary btn-header min-w-32 shrink-0"
 								title={tSync($languageTag, 'buttons.edit')}
 							>
 								{tSync($languageTag, 'buttons.edit')}
@@ -541,7 +537,7 @@
 						</button>
 					</div>
 				{:else}
-					<div class="flex shrink-0 items-center gap-2">
+					<div class="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
 						<button
 							onclick={handleCancelChanges}
 							class="btn btn-secondary btn-header shrink-0"
@@ -638,7 +634,7 @@
 				</p>
 			</div>
 
-			<div class="flex gap-2">
+			<div class="flex flex-wrap gap-2">
 				<button
 					onclick={() => (showEditDeleteItem = false)}
 					class="btn btn-secondary flex-1 py-2 text-sm"

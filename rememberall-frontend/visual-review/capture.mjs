@@ -177,8 +177,13 @@ async function capture(page, file, title, description, checks) {
 	console.log(`  captured ${file}`);
 }
 
-async function newPage(browser, colorScheme, cookie) {
-	const context = await browser.newContext({ ...iPhone, colorScheme });
+async function newPage(browser, colorScheme, cookie, { viewport, lang } = {}) {
+	const context = await browser.newContext({
+		...iPhone,
+		colorScheme,
+		...(viewport ? { viewport } : {})
+	});
+	if (lang) await context.addInitScript((value) => localStorage.setItem('lang', value), lang);
 	if (cookie) {
 		await context.addCookies([
 			{ name: cookie.name, value: cookie.value, domain: 'localhost', path: '/' }
@@ -188,9 +193,10 @@ async function newPage(browser, colorScheme, cookie) {
 	return { context, page };
 }
 
-async function openApp(page, url) {
+async function openApp(page, url, fontPx) {
 	await page.goto(`${APP}${url}`);
 	await page.waitForFunction(() => document.documentElement.hasAttribute('data-hydrated'));
+	if (fontPx) await page.addStyleTag({ content: `html { font-size: ${fontPx}px; }` });
 	await sleep(600);
 }
 
@@ -499,6 +505,68 @@ async function main() {
 			]
 		);
 		await context.close();
+	}
+
+	// --- Narrow phones with Danish and large system text ---
+	for (const width of [320, 360, 390, 430]) {
+		const owner = await newPage(browser, 'dark', ownerCookie, {
+			viewport: { width, height: 720 },
+			lang: 'da'
+		});
+		await openApp(owner.page, `/lists/${errands.id}`, 20);
+		await owner.page.getByRole('button', { name: 'Rediger' }).click();
+		await sleep(400);
+		await capture(
+			owner.page,
+			`15-edit-mode-da-${width}`,
+			`Edit mode — Danish, ${width}px wide, large text`,
+			`${width}px viewport with a 20px root font, the kind of text size a phone with system text scaling uses.`,
+			[
+				'Annuller and Gem stay on one line — no mid-word splits',
+				'The + button is fully visible; nothing extends past the right edge',
+				'If the row runs out of space it wraps to its own line instead of overflowing'
+			]
+		);
+
+		const viewer = await newPage(browser, 'dark', memberCookie, {
+			viewport: { width, height: 720 },
+			lang: 'da'
+		});
+		await openApp(viewer.page, `/lists/${errands.id}`, 20);
+		await sleep(6000);
+		await capture(
+			viewer.page,
+			`16-presence-da-${width}`,
+			`Editing locked — Danish, ${width}px wide, large text`,
+			`The locked button on a ${width}px screen with large text. Visible label is the first name only; the full sentence lives in the explainer and the accessible name.`,
+			[
+				'The locked button shows the first name next to the lock icon',
+				'Tapping it opens the explainer with the full name and unlock rules',
+				'Back, the locked button and the gear all stay on screen'
+			]
+		);
+
+		// One settings-modal shot at the narrowest width: input + button rows must hold
+		if (width === 320) {
+			await owner.page.getByRole('button', { name: 'Annuller' }).click();
+			await sleep(300);
+			await owner.page.getByRole('button', { name: 'Listeindstillinger' }).click();
+			await sleep(700);
+			await capture(
+				owner.page,
+				'17-settings-da-320',
+				'List settings — Danish, 320px wide, large text',
+				'Rename and invite rows at the narrowest width with large text. Inputs shrink; buttons keep their labels on one line.',
+				[
+					'Gem and Send invitation stay on one line',
+					'The inputs give up width instead of pushing buttons off screen',
+					'People with access and Delete list remain reachable by scrolling the modal'
+				]
+			);
+		}
+
+		await owner.context.close();
+		await viewer.context.close();
 	}
 
 	await browser.close();
