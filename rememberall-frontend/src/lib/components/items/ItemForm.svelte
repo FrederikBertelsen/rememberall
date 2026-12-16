@@ -27,15 +27,25 @@
 	// Get all items for this list
 	let allItems = $derived(itemsStore.getItemsForList(listId) ?? []);
 
-	// Get all items that match the current text input, sorted by completion count
-	let suggestions = $derived(
-		text.trim().length === 0
-			? []
-			: allItems
-					.filter((item) => item.text.toLowerCase().includes(text.toLowerCase()))
-					.sort((a, b) => b.completionCount - a.completionCount)
-					.slice(0, 5) // Limit to 5 suggestions
-	);
+	// Matching items (max 3), ranked by match strength. The list opens upward, so
+	// the best match is placed last => rendered at the bottom, nearest the input.
+	let suggestions = $derived.by(() => {
+		const query = text.trim().toLowerCase();
+		if (query.length === 0) return [];
+
+		const rank = (item: TodoItemDto): number => {
+			const itemText = item.text.toLowerCase();
+			if (itemText === query) return 2; // exact
+			if (itemText.startsWith(query)) return 1; // prefix
+			return 0; // substring
+		};
+
+		return allItems
+			.filter((item) => item.text.toLowerCase().includes(query))
+			.sort((a, b) => rank(b) - rank(a) || b.completionCount - a.completionCount)
+			.slice(0, 3)
+			.reverse();
+	});
 
 	// Close suggestions when focus is lost
 	$effect(() => {
