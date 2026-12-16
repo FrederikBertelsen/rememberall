@@ -20,6 +20,9 @@
 	let focused = $state(false);
 	let inputRef = $state<HTMLInputElement | null>(null);
 	let showSuggestions = $state(true);
+	// Fixed-position anchor for the suggestion list. `bottom` is measured from
+	// the viewport bottom so the list keeps opening upward from the input.
+	let dropdownRect = $state<{ left: number; width: number; bottom: number } | null>(null);
 
 	// Get all items for this list
 	let allItems = $derived(itemsStore.getItemsForList(listId) ?? []);
@@ -48,6 +51,35 @@
 		if (autoFocus && inputRef) {
 			inputRef.focus();
 		}
+	});
+
+	// Measure the input so the suggestion list can be positioned as a fixed
+	// overlay. Kept in sync while the list is visible (scroll, resize, keyboard).
+	function updateDropdownPosition(): void {
+		if (!inputRef) return;
+		const rect = inputRef.getBoundingClientRect();
+		dropdownRect = {
+			left: rect.left,
+			width: rect.width,
+			bottom: window.innerHeight - rect.top + 8 // 8px gap above the input
+		};
+	}
+
+	$effect(() => {
+		if (!(focused && showSuggestions && suggestions.length > 0)) return;
+
+		updateDropdownPosition();
+
+		const onChange = () => updateDropdownPosition();
+		window.addEventListener('resize', onChange);
+		window.addEventListener('scroll', onChange, true);
+		window.visualViewport?.addEventListener('resize', onChange);
+
+		return () => {
+			window.removeEventListener('resize', onChange);
+			window.removeEventListener('scroll', onChange, true);
+			window.visualViewport?.removeEventListener('resize', onChange);
+		};
 	});
 
 	function handleSelectSuggestion(item: TodoItemDto): void {
@@ -174,10 +206,10 @@
 			onblur={() => (focused = false)}
 		/>
 
-		{#if focused && showSuggestions && suggestions.length > 0}
+		{#if focused && showSuggestions && suggestions.length > 0 && dropdownRect}
 			<div
-				class="absolute right-0 bottom-full left-0 z-30 mb-2 rounded border"
-				style="background-color: var(--color-bg-secondary); border-color: var(--color-border);"
+				class="fixed z-[60] rounded border"
+				style="left: {dropdownRect.left}px; width: {dropdownRect.width}px; bottom: {dropdownRect.bottom}px; background-color: var(--color-bg-secondary); border-color: var(--color-border);"
 			>
 				{#each suggestions as item (item.id)}
 					{@const { before, match, after } = highlightMatch(item.text, text)}
